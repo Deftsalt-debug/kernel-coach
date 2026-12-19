@@ -138,3 +138,34 @@ def test_bad_counts_stop_before_compiling(option):
 def test_ambiguous_binary_output_stops_collection():
     with pytest.raises(ValueError):
         run_t4.first_json("KC_JSON {}\nKC_JSON {}\n")
+
+
+def test_emulated_event_clock_never_produces_hardware_rates(pretend_hardware, tmp_path, monkeypatch):
+    def emulated(binary, *args):
+        row = pretend_hardware(binary, *args)
+        row["device"] = "GPGPU-Sim test fixture"
+        if binary.name != "ceilings":
+            row.update(min_ms=0, median_ms=0, max_ms=0)
+        return row
+
+    out = tmp_path / "dry.json"
+    monkeypatch.setattr(run_t4, "execute", emulated)
+    assert run_t4.main(["--any-gpu", "--out", str(out)]) == 0
+    record = json.loads(out.read_text())
+    assert record["timer"] is None and record["ceilings"] is None
+    for batch in record["kernels"].values():
+        assert all("median_ms" not in row and row["correct"] for row in batch["versions"].values())
+    with pytest.raises(ValueError, match="T4"):
+        t4.check(record)
+
+
+def test_t4_with_no_timing_stops_instead_of_becoming_a_rehearsal(pretend_hardware, monkeypatch):
+    def broken_clock(binary, *args):
+        row = pretend_hardware(binary, *args)
+        row.update(min_ms=0, median_ms=0, max_ms=0)
+        return row
+
+    monkeypatch.setattr(run_t4, "execute", broken_clock)
+    with pytest.raises(ValueError, match="min_ms"):
+        run_t4.main([])
+    assert not t4.PATH.exists()

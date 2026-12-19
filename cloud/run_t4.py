@@ -135,7 +135,9 @@ def main(argv: list[str] | None = None) -> int:
     device = ceilings.pop("device", None)
     if not isinstance(device, str) or ceilings.get("kernel") != "ceilings" or ceilings.get("reps") != opt.reps:
         raise ValueError("incorrect ceiling record")
-    evidence.ceilings(ceilings)
+    simulated = opt.any_gpu and device.startswith("GPGPU-Sim")
+    if not simulated:
+        evidence.ceilings(ceilings)
     if not evidence.is_t4(device) and not opt.any_gpu:
         sys.exit(f"This is a {device}, not a T4. In Kaggle choose Settings > Accelerator > GPU T4 x2.")
     print(f"Device: {device}", flush=True)
@@ -156,7 +158,12 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError(f"{kernel}/{name}: inconsistent device, version or repetition count")
         actual_size = evidence.count(row, "size", positive=True)
         evidence.correctness(row)
-        evidence.timing(kernel, actual_size, row)
+        if simulated:
+            for field in ("min_ms", "median_ms", "max_ms"):
+                evidence.number(row, field)
+                row.pop(field)
+        else:
+            evidence.timing(kernel, actual_size, row)
         if kernel in kernels and kernels[kernel]["size"] != actual_size:
             raise ValueError(f"{kernel}: versions ran at different problem sizes")
         if ncu and profiling == "Nsight Compute":
@@ -164,14 +171,15 @@ def main(argv: list[str] | None = None) -> int:
                 row["counters"] = profile(ncu, binary, *size)
             except (RuntimeError, OSError, subprocess.TimeoutExpired, ValueError) as e:
                 profiling = f"not available: {e}"
-                print("Nsight Compute can't profile here, so this run keeps CUDA event timings only.")
+                print("Nsight Compute unavailable. Continuing without hardware counters.")
                 print(f"  {e}", flush=True)
         for key in ("kernel", "version", "device"):
             row.pop(key)
         entry = kernels.setdefault(kernel, {"size": row["size"], "versions": {}})
         row.pop("size")
         entry["versions"][name] = row
-        print(f"ok   {kernel}/{name:26} {row['median_ms']:10.4f} ms", flush=True)
+        timing = "simulation only" if simulated else f"{row['median_ms']:10.4f} ms"
+        print(f"ok   {kernel}/{name:26} {timing}", flush=True)
 
     data = {
         # Only a real T4 may produce a MEASURED file. Rehearsals on a simulator say so.
@@ -180,9 +188,9 @@ def main(argv: list[str] | None = None) -> int:
         "cuda": release[1] if release else None,
         "gpu": gpu_details(),
         "date": datetime.date.today().isoformat(),
-        "timer": "CUDA events, median",
+        "timer": None if simulated else "CUDA events, median",
         "profiling": profiling,
-        "ceilings": ceilings,
+        "ceilings": None if simulated else ceilings,
         "kernels": kernels,
     }
     if not rehearsal:

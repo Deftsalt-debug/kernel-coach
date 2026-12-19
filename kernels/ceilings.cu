@@ -63,10 +63,20 @@ int main(int argc, char** argv) {
     const double scan = median_ms(opt, [&] { read_only<<<n / 4096, 256>>>(b, a); });
     cudaDeviceProp prop;
     KC_CUDA(cudaGetDeviceProperties(&prop, 0));
-    std::printf("KC_JSON {\"kernel\":\"ceilings\",\"device\":\"%s\",\"reps\":%d,\"gflops\":%.3f,"
-                "\"triad_gbytes_per_s\":%.3f,\"read_gbytes_per_s\":%.3f}\n",
-                prop.name, opt.reps, 32.0 * threads * iterations / compute / 1e6, 48.0 * n / stream / 1e6,
-                16.0 * n / scan / 1e6);
+    if (std::strncmp(prop.name, "GPGPU-Sim", 9) == 0) {
+        // Emulated event clocks can return elapsed host seconds or zero.
+        std::printf("KC_JSON {\"kernel\":\"ceilings\",\"device\":\"%s\",\"reps\":%d}\n",
+                    prop.name, opt.reps);
+    } else {
+        if (!(compute > 0 && stream > 0 && scan > 0)) {
+            std::fprintf(stderr, "No measurable event duration for one or more ceilings\n");
+            return 1;
+        }
+        std::printf("KC_JSON {\"kernel\":\"ceilings\",\"device\":\"%s\",\"reps\":%d,\"gflops\":%.9g,"
+                    "\"triad_gbytes_per_s\":%.9g,\"read_gbytes_per_s\":%.9g}\n",
+                    prop.name, opt.reps, 32.0 * threads * iterations / compute / 1e6, 48.0 * n / stream / 1e6,
+                    16.0 * n / scan / 1e6);
+    }
     for (float4* p : {a, b, c}) KC_CUDA(cudaFree(p));
     KC_CUDA(cudaFree(out));
     return 0;
