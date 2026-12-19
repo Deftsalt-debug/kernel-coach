@@ -249,11 +249,11 @@ func ceilings() {
     let out = empty(threads * 4)
     let compute = [Dispatch(pipeline: pipeline(lib, "peak_flops"), buffers: [out], constant: UInt32(iterations),
                             groups: groups1(threads / 256), threads: groups1(256))]
-    let n = small ? 1 << 18 : 1 << 24  // float4s per array: 256 MiB each, far beyond any cache
+    let n = small ? 1 << 18 : 1 << 22  // float4s per array: 64 MiB, the footprint of the largest kernels
     let b = empty(n * 16), c = empty(n * 16), a = empty(n * 16)
     for buf in [a, b, c] { memset(buf.contents(), 0, n * 16) }
     let copy = [Dispatch(pipeline: pipeline(lib, "triad"), buffers: [b, c, a], groups: groups1(n / 256), threads: groups1(256))]
-    let scan = [Dispatch(pipeline: pipeline(lib, "read_only"), buffers: [b, a], groups: groups1(n / 4096), threads: groups1(256))]
+    let scan = [Dispatch(pipeline: pipeline(lib, "read_only"), buffers: [b, a], groups: groups1(4 * n / 4096), threads: groups1(256))]
     func time(_ work: [Dispatch]) -> Double {
         for _ in 0..<warmup { _ = run(work) }
         return median((0..<reps).map { _ in run(work) })

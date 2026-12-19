@@ -20,14 +20,15 @@ kernel void peak_flops(device float* out [[buffer(0)]],
     out[id] = s.x + s.y + s.z + s.w;  // keeps the work alive
 }
 
-// Bandwidth, read only: each thread scans 16 float4s.
-kernel void read_only(device const float4* b [[buffer(0)]],
-                      device float4* sink [[buffer(1)]],
+// Bandwidth, read only: each thread scans 16 floats. Scalar reads reached a higher rate than float4
+// reads on an M4.
+kernel void read_only(device const float* b [[buffer(0)]],
+                      device float* sink [[buffer(1)]],
                       uint group [[threadgroup_position_in_grid]],
                       uint t [[thread_position_in_threadgroup]]) {
-    float4 s = float4(0);
+    float s = 0.0f;
     for (uint k = 0; k < 16; ++k) s += b[group * 4096 + k * 256 + t];
-    if (s.x + s.y + s.z + s.w == 12345.0f) sink[0] = s;  // never true for zeroed input
+    if (s == 12345.0f) sink[0] = s;  // never true for zeroed input
 }
 
 // Bandwidth: STREAM triad, two float4 reads and one write per thread.
