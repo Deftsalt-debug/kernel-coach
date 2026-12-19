@@ -45,8 +45,9 @@ def container(*command: str) -> None:
 
 def run(kernel: str, versions: list[str], jobs: int = 5, size: int | None = None) -> dict:
     n = size or KERNELS[kernel].sim_size
-    container("sim/run.sh", "/work/build/sim", str(jobs), *(f"{kernel}/{v}:{n}" for v in versions))
-    return collect(kernel, versions, store=size is None)
+    raw = "build/sim-adhoc" if size else "build/sim"  # trying a size must not overwrite the real evidence
+    container("sim/run.sh", f"/work/{raw}", str(jobs), *(f"{kernel}/{v}:{n}" for v in versions))
+    return collect(kernel, versions, store=size is None, raw=ROOT / raw)
 
 
 def collect(kernel: str, versions: list[str], store: bool = True, raw: Path = ROOT / "build/sim") -> dict:

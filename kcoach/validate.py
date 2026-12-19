@@ -22,8 +22,8 @@ CAUSES = {
     "absorbs repeated reads, so fewer requests travel on to the L2.",
     "line-weighting": "Warp Lens weighs each source line once. GPGPU-Sim weighs each PTX instruction, and "
     "the lines guarded by an `if` compile to several of them.",
-    "time-average": "Warp Lens gives the steady state. GPGPU-Sim averages over the whole run, including "
-    "the start and the tail, when SMs are partly empty.",
+    "slot-turnover": "Warp Lens assumes every slot that can be filled is filled. In GPGPU-Sim a warp that finishes "
+    "early leaves its slot empty until its whole block is done, and the last blocks leave SMs partly empty.",
 }
 
 
@@ -63,7 +63,7 @@ def compare_version(lens: dict, sim: dict) -> list[dict]:
     rows.append(_row("SIMD efficiency", lens["simd_efficiency"], sim["simd_efficiency"], "line-weighting", "fraction"))
     # Kernels of one version (softmax v1) are averaged; each covers a similar share of the run.
     occ = [o["grid_limited_fraction"] for o in lens["occupancy"].values()]
-    rows.append(_row("occupancy", sum(occ) / len(occ), sim["achieved_occupancy"], "time-average", "fraction"))
+    rows.append(_row("occupancy", sum(occ) / len(occ), sim["achieved_occupancy"], "slot-turnover", "fraction"))
     return rows
 
 
