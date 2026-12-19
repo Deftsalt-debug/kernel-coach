@@ -32,9 +32,7 @@ def transpose_v3(src, dst, n):
 def _launcher(kernel):
     def launch(p, wrap):
         tiles = p.size // TILE
-        kernel[(tiles, tiles), (TILE, TILE)](
-            wrap("in", p.inputs["in"]), wrap("out", p.outputs["out"]), p.size
-        )
+        kernel[(tiles, tiles), (TILE, TILE)](wrap("in", p.inputs["in"]), wrap("out", p.outputs["out"]), p.size)
 
     launch.functions = (kernel,)
     return launch

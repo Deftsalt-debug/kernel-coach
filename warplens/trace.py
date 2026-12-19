@@ -226,9 +226,7 @@ class Tracer:
         tr = self.trace
         tr.warps += 1
         head = lanes[0]
-        if len(lanes) == WARP and all(
-            t.kc_lines == head.kc_lines and t.kc_keys == head.kc_keys for t in lanes
-        ):
+        if len(lanes) == WARP and all(t.kc_lines == head.kc_lines and t.kc_keys == head.kc_keys for t in lanes):
             # No divergence: the k-th access of every lane belongs to the same instruction.
             tr.warp_lines += len(head.kc_lines)
             tr.lane_lines += len(head.kc_lines) * WARP

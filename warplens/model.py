@@ -109,9 +109,7 @@ def occupancy(arch: Arch, block_threads: int, registers: int, shared_bytes: int)
         "registers": arch.registers // (regs * warps * WARP) if regs else arch.max_blocks,
     }
     if shared_bytes:
-        limits["shared memory"] = arch.shared_bytes // (
-            -(-shared_bytes // arch.shared_unit) * arch.shared_unit
-        )
+        limits["shared memory"] = arch.shared_bytes // (-(-shared_bytes // arch.shared_unit) * arch.shared_unit)
     blocks = min(limits.values())
     return Occupancy(
         blocks_per_sm=blocks,
