@@ -4,6 +4,7 @@ import json
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 from .. import results
@@ -36,18 +37,24 @@ def ensure_image() -> None:
         subprocess.run(["docker", "build", "--platform", "linux/amd64", "-t", IMAGE, str(ROOT / "sim")], check=True)
 
 
-def container(*command: str) -> None:
+def container(raw: Path, *command: str) -> None:
     ensure_image()
     subprocess.run(
-        ["docker", "run", "--rm", "--platform", "linux/amd64", "-v", f"{ROOT}:/work", "-w", "/work",
+        ["docker", "run", "--rm", "--network", "none", "--platform", "linux/amd64",
+         "-v", f"{ROOT}:/work:ro", "-v", f"{raw}:/out", "-w", "/work",
          "--entrypoint", "bash", IMAGE, *command], check=True)  # fmt: skip
 
 
 def run(kernel: str, versions: list[str], jobs: int = 5, size: int | None = None) -> dict:
-    n = size or KERNELS[kernel].sim_size
-    raw = "build/sim-adhoc" if size else "build/sim"  # trying a size must not overwrite the real evidence
-    container("sim/run.sh", f"/work/{raw}", str(jobs), *(f"{kernel}/{v}:{n}" for v in versions))
-    return collect(kernel, versions, store=size is None, raw=ROOT / raw)
+    if jobs < 1 or (size is not None and size < 1):
+        raise ValueError("jobs and problem size must be positive")
+    n = KERNELS[kernel].sim_size if size is None else size
+    base = ROOT / "build" / ("sim-adhoc" if size is not None else "sim")
+    base.mkdir(parents=True, exist_ok=True)
+    raw = Path(tempfile.mkdtemp(prefix=f"{kernel}-", dir=base))
+    print(f"Raw evidence in {raw.relative_to(ROOT)}", flush=True)
+    container(raw, "sim/run.sh", "/out", str(jobs), *(f"{kernel}/{v}:{n}" for v in versions))
+    return collect(kernel, versions, store=size is None, raw=raw)
 
 
 def collect(kernel: str, versions: list[str], store: bool = True, raw: Path = ROOT / "build/sim") -> dict:
