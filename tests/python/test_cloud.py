@@ -2,15 +2,13 @@
 
 import json
 import stat
-import sys
+from types import SimpleNamespace
 
 import pytest
 
+from cloud import make_notebook, run_t4
+from kcoach.backends import t4
 from kcoach.catalog import ROOT
-
-sys.path.insert(0, str(ROOT / "cloud"))
-import make_notebook
-import run_t4
 
 HEADER = (
     '"ID","Process ID","Process Name","Host Name","Kernel Name","Context","Stream","Block Size","Grid Size",'
@@ -58,3 +56,85 @@ def test_committed_notebook_is_current_and_its_code_compiles():
     for c in saved["cells"]:
         if c["cell_type"] == "code":
             compile("".join(c["source"]), c["id"], "exec")
+
+
+@pytest.fixture
+def pretend_hardware(monkeypatch, tmp_path):
+    """Keep all build products and reports in this test's directory."""
+    monkeypatch.setattr(run_t4, "BUILD", tmp_path / "binaries")
+    monkeypatch.setattr(t4, "PATH", tmp_path / "published.json")
+    monkeypatch.setenv("PATH", "/unused")
+    monkeypatch.setattr(run_t4, "find", lambda tool, *_: "fake/nvcc" if tool == "nvcc" else None)
+    monkeypatch.setattr(run_t4, "gpu_details", lambda: None)
+    monkeypatch.setattr(run_t4.subprocess, "run", lambda *args, **kw: SimpleNamespace(stdout="release 11.8"))
+
+    def collect(binary, *args):
+        device = "Tesla T4"
+        if binary.name == "ceilings":
+            return dict(device=device, kernel="ceilings", gflops=1, triad_gbytes_per_s=2, read_gbytes_per_s=3, reps=30)
+        kernel, version = binary.name.split("__")
+        n = 64
+        flops = {"reduction": n, "sgemm": 2 * n**3, "softmax": 5 * n * 512}.get(kernel, 0)
+        return dict(
+            kernel=kernel,
+            version=version,
+            size=n,
+            device=device,
+            flops=flops,
+            reps=30,
+            median_ms=2,
+            min_ms=1,
+            max_ms=3,
+            correct=True,
+            error_over_tolerance=0,
+        )
+
+    monkeypatch.setattr(run_t4, "execute", collect)
+    return collect
+
+
+def test_successful_collector_covers_the_catalog(pretend_hardware):
+    assert run_t4.main([]) == 0
+    data = t4.load()
+    assert data and data["tag"] == "MEASURED" and data["cuda"] == "11.8"
+    assert sum(len(k["versions"]) for k in data["kernels"].values()) == 20
+
+
+@pytest.mark.parametrize("mode", ["failure", "wrong", "device", "size"])
+def test_failed_batch_cannot_replace_a_previous_file(pretend_hardware, monkeypatch, mode):
+    t4.PATH.write_text("previous")
+
+    def bad(binary, *args):
+        row = pretend_hardware(binary, *args)
+        if binary.name.endswith("v3_per_warp"):
+            if mode == "failure":
+                raise RuntimeError("device error")
+            row.update({"wrong": {"correct": False}, "device": {"device": "other"}, "size": {"size": 2048}}[mode])
+        return row
+
+    monkeypatch.setattr(run_t4, "execute", bad)
+    with pytest.raises((ValueError, RuntimeError)):
+        run_t4.main([])
+    assert t4.PATH.read_text() == "previous"
+
+
+@pytest.mark.parametrize("flag", [["--any-gpu"], ["--size", "64"]])
+def test_explicit_rehearsal_is_never_measured_even_on_a_t4(pretend_hardware, flag, tmp_path):
+    out = tmp_path / "rehearsal.json"
+    assert run_t4.main([*flag, "--out", str(out)]) == 0
+    assert json.loads(out.read_text())["tag"] == "REHEARSAL"
+    with pytest.raises(SystemExit):
+        run_t4.main([*flag, "--out", str(t4.PATH)])
+    assert not t4.PATH.exists()
+
+
+@pytest.mark.parametrize("option", ["--reps", "--jobs", "--size"])
+def test_bad_counts_stop_before_compiling(option):
+    with pytest.raises(SystemExit) as error:
+        run_t4.main([option, "0"])
+    assert error.value.code == 2
+
+
+def test_ambiguous_binary_output_stops_collection():
+    with pytest.raises(ValueError):
+        run_t4.first_json("KC_JSON {}\nKC_JSON {}\n")
