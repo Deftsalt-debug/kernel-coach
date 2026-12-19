@@ -20,8 +20,8 @@ def run(kernel: str, version: str, size: int | None = None, *, store: bool = Tru
     launch = importlib.import_module(f"{ports}.{kernel}").VERSIONS[version]
     from warplens.trace import Tracer
 
-    if size is not None and size <= 0:
-        raise ValueError("problem size must be positive")
+    if size is not None:
+        KERNELS[kernel].check_size(size)
     problem = getattr(problems, kernel)(size if size is not None else KERNELS[kernel].sim_size)
     tracer = Tracer(*launch.functions)
     with tracer:

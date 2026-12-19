@@ -108,6 +108,7 @@ def series(backend: str, kernel: str, data: dict, *, complete: bool) -> None:
     if backend != "t4":
         header(data, TAGS[backend])
     size = count(data, "size", positive=True)
+    KERNELS[kernel].check_size(size)
     names = [v.name for v in KERNELS[kernel].versions]
     expected = {names[0], names[-1]} if backend == "metal" else set(names)
     rows = data.get("versions")

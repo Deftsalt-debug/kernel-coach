@@ -5,10 +5,8 @@ GPGPU-Sim executes the PTX that nvcc produced from the .cu file. Every disagreem
 name a cause from CAUSES; tests/python/test_results.py enforces that.
 """
 
-import json
-
-from . import results
-from .catalog import KERNELS, RESULTS
+from . import results, storage
+from .catalog import BUNDLED, KERNELS, RESULTS
 
 PATH = RESULTS / "agreement.json"
 THRESHOLD = 0.02
@@ -45,7 +43,7 @@ def compare_version(lens: dict, sim: dict) -> list[dict]:
         rows.append(_row(f"{name}: warp instructions", a["warp_instructions"], b["warp_instructions"], None, "count"))
         rate = [c["requests"] / c["warp_instructions"] if c["warp_instructions"] else 0 for c in (a, b)]
         cause = "atomic-serialisation" if name == "shared atomic" else None
-        rows.append(_row(f"{name}: {unit} per instruction", *rate, cause, unit))
+        rows.append(_row(f"{name}: {unit} per instruction", rate[0], rate[1], cause, unit))
     conflict_cause = (
         "wide-access" if has_wide else "atomic-serialisation" if "shared atomic" in lens["classes"] else None
     )
@@ -67,20 +65,34 @@ def compare_version(lens: dict, sim: dict) -> list[dict]:
     return rows
 
 
-def build() -> dict:
-    out = {"tags": {"lens": "MODELED", "sim": "SIMULATED"}, "sources": {}, "threshold": THRESHOLD,
-           "causes": CAUSES, "kernels": {}}  # fmt: skip
+def compare(lenses: dict[str, dict], simulations: dict[str, dict]) -> dict:
+    """Compare complete, like-sized ladders without writing any derived files."""
+    kernels: dict[str, dict] = {}
     for k in KERNELS.values():
-        lens, sim = results.load("lens", k.name), results.load("sim", k.name)
-        if not lens or not sim:
-            continue
+        lens, sim = lenses[k.name], simulations[k.name]
         if lens["size"] != sim["size"]:
             raise ValueError(f"{k.name}: Warp Lens ran size {lens['size']} but GPGPU-Sim ran {sim['size']}")
-        out["sources"] = {"lens": lens["source"], "sim": sim["source"]}
-        shared = [v.name for v in k.versions if v.name in lens["versions"] and v.name in sim["versions"]]
-        out["kernels"][k.name] = {v: compare_version(lens["versions"][v], sim["versions"][v]) for v in shared}
-    PATH.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
-    return out
+        kernels[k.name] = {}
+        for v in k.versions:
+            rows = compare_version(lens["versions"][v.name], sim["versions"][v.name])
+            for row in rows:
+                if not row["agrees"] and row["cause"] not in CAUSES:
+                    raise ValueError(f"{k.name}/{v.name}: unexplained disagreement in {row['metric']}")
+            kernels[k.name][v.name] = rows
+    return {
+        "tags": {"lens": "MODELED", "sim": "SIMULATED"},
+        "sources": {"lens": lenses["reduction"]["source"], "sim": simulations["reduction"]["source"]},
+        "threshold": THRESHOLD,
+        "causes": CAUSES,
+        "kernels": kernels,
+    }
+
+
+def build() -> dict:
+    data = compare(results.ladder_set("lens"), results.ladder_set("sim"))
+    if not BUNDLED:
+        storage.write(PATH, storage.encode(data))
+    return data
 
 
 def summary(data: dict) -> dict[str, tuple[int, int]]:

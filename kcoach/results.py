@@ -42,3 +42,11 @@ def update_versions(backend: str, kernel: str, header: dict, versions: dict) -> 
     evidence.series(backend, kernel, data, complete=False)
     save(path_for(backend, kernel), data)
     return data
+
+
+def ladder_set(backend: str) -> dict[str, dict]:
+    """A report has one source caption per backend. Reject mixed machines or configurations."""
+    data = {k: require(backend, k) for k in KERNELS}
+    if len({record["source"] for record in data.values()}) != 1:
+        raise ValueError(f"{backend}: results from different sources, run all five on the same backend")
+    return data

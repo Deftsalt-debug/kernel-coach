@@ -14,7 +14,7 @@ TAG_FOR = {"lens": "MODELED", "sim": "SIMULATED", "metal": "MEASURED"}
 @pytest.mark.parametrize("backend", TAG_FOR)
 @pytest.mark.parametrize("kernel", KERNELS)
 def test_every_result_is_tagged_correct_and_complete(backend, kernel):
-    data = results.load(backend, kernel)
+    data = results.require(backend, kernel)
     assert data["tag"] == TAG_FOR[backend]
     assert data["source"]
     expected = metal.versions(kernel) if backend == "metal" else [v.name for v in KERNELS[kernel].versions]
