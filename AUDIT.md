@@ -25,3 +25,12 @@ I inventoried all 130 tracked files. I checked the host contracts, traces, ports
 ## Documentation changes
 
 The [original plan](https://github.com/Deftsalt-debug/kernel-coach/blob/4eabd8afe9bae3a80c71a4b8cabfe2267bfc85dc/PLAN.md) and [progress diary](https://github.com/Deftsalt-debug/kernel-coach/blob/4eabd8afe9bae3a80c71a4b8cabfe2267bfc85dc/PROGRESS.md) describe earlier milestones. Their useful setup instructions and open hardware questions are now in [reproduction](docs/REPRODUCE.md) and [T4 collection](docs/T4.md). The [results](docs/RESULTS.md) replace the duplicate final report and preserve its caveats. No kernel, lesson, exercise or backend was removed.
+
+## Verification on this branch
+
+- Rebuilt the source distribution and installed its wheel in a new environment. All five comparisons, validation, report checks and a one-byte histogram trace worked there. The test also checks that a stored run is refused in an installed copy.
+- The C++ runner passed 118 checks across 20 implementations. All 195 Python cases passed, including barrier mutations and invalid inputs. The isolated Warp Lens import suite passed separately. All 21 CUDA translation units compiled for sm_75, and the compiler resource counts matched.
+- Replayed all 20 GPGPU-Sim runs at the recorded sizes. Their answers and parsed counters matched. Wall time was excluded. All 20 Warp Lens traces matched after accounting for a two-line shift in the Python ports. Only source locations and shared-memory allocation references changed in the records.
+- Built the Swift host with warnings as errors. The ten small correctness runs and ceiling checks passed on an Apple M4. These were smoke tests. The original hardware measurements remain unchanged.
+- The T4 collector rehearsal completed all 20 checks under GPGPU-Sim. Emulated event durations could be zero, so the rehearsal records no hardware rates. Live T4 collection and successful Nsight profiling remain unverified.
+- The 18 Chromium cases covered the lesson reader, links, keyboard and touch navigation, filters, chart selection and accessibility. The seven views fit widths from 320 to 1440 CSS pixels in the tested layouts. Mobile checks used browser emulation.

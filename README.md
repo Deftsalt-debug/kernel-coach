@@ -2,7 +2,7 @@
 
 Why does adding a shared-memory tile barely change transpose time on a Mac, while a new histogram layout cuts the median from 2.89 to 0.22 ms? Follow 20 CUDA implementations through five exercises in GPU performance. Each step includes a code diff, a prediction and a check against a CPU reference.
 
-Open [dashboard/index.html](dashboard/index.html) from a local checkout. It works offline. Or use [uv](https://docs.astral.sh/uv/) to inspect the recorded results without a GPU.
+Open [dashboard/index.html](dashboard/index.html) from a local checkout. Pick a step to see its counters. **Read the lesson** opens the exercise and code diff offline. Or use [uv](https://docs.astral.sh/uv/) to inspect the recorded results without a GPU.
 
 ```sh
 uv sync --locked
