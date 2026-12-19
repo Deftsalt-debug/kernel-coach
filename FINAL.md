@@ -10,7 +10,8 @@
 - **Metal ports** of the naive and best version of each kernel, timed with GPU timestamps on an Apple M4.
 - **A Kaggle notebook** for the T4, a CLI, a static dashboard, 20 write-ups and 25 interview questions.
 - **Tests**: 98 in pytest, plus a C++ runner that executes the real `.cu` files on the CPU. 22 of the
-  pytest cases check that deleting a barrier is caught.
+  pytest cases check that deleting a barrier is caught. CI runs both and compiles every `.cu` file; its
+  [first run](https://github.com/Deftsalt-debug/kernel-coach/actions/runs/50467127909) passed.
 
 ## Results
 
@@ -101,8 +102,6 @@ Agreement between the two isn't proof about hardware, because both assume the sa
 - **No NVIDIA hardware has run this code.** The notebook was rehearsed against GPGPU-Sim, including the
   fallback when profiling is denied. The path where Nsight Compute succeeds was only tested on made-up
   output in its CSV format.
-- **CI has not run on GitHub**, because the repo hasn't been pushed. The same commands pass locally: the
-  nvcc job in the same CUDA image, the others in a clean Linux container.
 - **GPGPU-Sim's config is an RTX 2060**, not a T4. They share an architecture, but the T4 has 40 SMs to
   its 30, and different clocks and memory.
 - **SGEMM was simulated at n = 256 only.** Larger sizes take too long.
@@ -110,8 +109,8 @@ Agreement between the two isn't proof about hardware, because both assume the sa
 
 ## Running the notebook on a T4
 
-1. Push this repo to `github.com/Deftsalt-debug/kernel-coach` as a public repo. The notebook clones that
-   address; for another one, change `REPO` in `cloud/make_notebook.py` and run
+1. Check that the latest commit is on `github.com/Deftsalt-debug/kernel-coach`, because the notebook clones
+   it from there. If the repo moves, change `REPO` in `cloud/make_notebook.py` and run
    `python3 cloud/make_notebook.py`.
 2. On kaggle.com: **Create → New Notebook**, then **File → Import Notebook**, and upload
    `cloud/kaggle_t4.ipynb`.

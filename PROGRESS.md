@@ -12,11 +12,11 @@ Newest first. PLAN.md has the phases and their checks.
 | Metal | Done. Naive and best of every kernel, 30 runs each on a quiet machine |
 | Dashboard, CLI, write-ups, interview questions | Done |
 | Kaggle notebook | Ready and rehearsed against GPGPU-Sim. **Not run on a T4** |
-| CI | Written, and every job's commands pass locally in clean containers. **Not run on GitHub**: the repo hasn't been pushed |
+| CI | Done. All three jobs passed on GitHub on the [first push](https://github.com/Deftsalt-debug/kernel-coach/actions/runs/50467127909) |
 
-**Blocked:** T4 measurements need the notebook to be run by hand on Kaggle, which needs the repo on GitHub.
+**Waiting:** T4 measurements need the notebook to be run by hand on Kaggle.
 
-**Next:** push, check that CI is green, run the notebook, add `results/t4.json`, run `make report`.
+**Next:** run the notebook, add `results/t4.json`, run `make report`.
 
 ## Log
 
