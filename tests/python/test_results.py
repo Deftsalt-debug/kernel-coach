@@ -66,3 +66,19 @@ def test_derived_files_are_up_to_date(monkeypatch):
 
 def test_results_hold_no_raw_simulator_output():
     assert sum(p.stat().st_size for p in RESULTS.rglob("*.json")) < 1_000_000
+
+
+@pytest.mark.parametrize("kernel", KERNELS)
+def test_trace_sites_still_point_to_port_accesses(kernel):
+    # Traces include source coordinates. Moving a port can invalidate a result without changing its values.
+    lines = (ROOT / "kcoach/ports" / f"{kernel}.py").read_text().splitlines()
+    record = results.require("lens", kernel)
+    for row in record["versions"].values():
+        for site in row["sites"]:
+            assert 0 < site["line"] <= len(lines)
+            source = lines[site["line"] - 1].strip()
+            assert "[" in source or "atomic" in source, (kernel, site["line"], source)
+            if site["array"].startswith("shared@"):
+                allocation = int(site["array"].split("@")[1])
+                assert 0 < allocation <= len(lines)
+                assert "shared.array" in lines[allocation - 1]
