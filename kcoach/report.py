@@ -309,6 +309,13 @@ def headline(snapshot: Snapshot) -> str:
 def dashboard(snapshot: Snapshot) -> str:
     folder = INDEX.parent
     template = (folder / "template.html").read_text(encoding="utf-8")
+    for marker, assets in (
+        ("/*STYLE*/", ("style.css",)),
+        ("/*SCRIPT*/", ("diagrams.js", "analysis.js", "report.js")),
+    ):
+        if template.count(marker) != 1:
+            raise ValueError(f"expected a single marker for {marker}")
+        template = template.replace(marker, "\n".join((folder / asset).read_text(encoding="utf-8") for asset in assets))
     data = json.dumps(dashboard_data(snapshot), ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     # A source label can never close the script element.
     payload = data.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")

@@ -1,0 +1,21 @@
+{
+  "name": "kernel-coach-dashboard",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "oxlint --deny-warnings dashboard tests/browser playwright.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test",
+    "verify": "npm run lint && npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "24.19.5",
+    "axe-core": "4.13.0",
+    "oxlint": "1.81.0",
+    "typescript": "5.9.3"
+  }
+}

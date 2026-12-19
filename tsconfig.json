@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleDetection": "legacy",
+    "moduleResolution": "NodeNext",
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "types": ["node"],
+    "lib": ["DOM", "DOM.Iterable", "ES2023"],
+    "skipLibCheck": true
+  },
+  "include": ["dashboard", "tests/browser", "playwright.config.ts"]
+}
