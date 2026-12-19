@@ -202,6 +202,54 @@ def update_docs() -> list[Path]:
     return touched
 
 
+def agreement_table(data: dict) -> str:
+    """Docs/VALIDATION.md: how often each quantity agrees, then the disagreements."""
+    out = [f"MODELED by {data['sources']['lens']}. SIMULATED by {data['sources']['sim']}.", ""]
+    out += [f"| Quantity | Agree within {data['threshold']:.0%} |", "|---|---|"]
+    out += [f"| {k} | {a} of {n} |" for k, (a, n) in validate.summary(data).items()]
+    out += [
+        "",
+        "Every disagreement:",
+        "",
+        "| Version | Quantity | MODELED | SIMULATED | Cause |",
+        "|---|---|---|---|---|",
+    ]
+    for k, versions in data["kernels"].items():
+        for v, rows in versions.items():
+            for r in rows:
+                if not r["agrees"]:
+                    lens, sim = (f"{x:,.0f}" if x > 100 else f"{x:.3f}" for x in (r["lens"], r["sim"]))
+                    out.append(f"| {k} {v.split('_')[0]} | {r['metric']} | {lens} | {sim} | {r['cause']} |")
+    return "\n".join([*out, ""])
+
+
+def final_tables() -> str:
+    """FINAL.md: one table per kernel, a tag over every column."""
+    out = []
+    for k in KERNELS.values():
+        lens, sim = results.load("lens", k.name), results.load("sim", k.name)
+        metal, t4k = results.load("metal", k.name), t4.kernel(k.name)
+        out += [
+            f"### {k.title}",
+            "",
+            f"MODELED and SIMULATED at {k.describe_size(sim['size'])}; MEASURED at {k.describe_size(metal['size'])}.",
+            "",
+            "| Version | MODELED requests | MODELED conflict passes | SIMULATED cycles | SIMULATED occupancy "
+            "| MEASURED Apple M4 | MEASURED T4 |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for v in k.versions:
+            a, b = lens["versions"][v.name], sim["versions"][v.name]
+            mac = f"{metal['versions'][v.name]['median_ms']:.3f} ms" if v.name in metal["versions"] else "not ported"
+            gpu = f"{t4k['versions'][v.name]['median_ms']:.3f} ms" if t4k and v.name in t4k["versions"] else "not run"
+            out.append(
+                f"| `{v.name}` | {a['global_requests']:,} | {a['bank_conflict_passes']:,} | {b['cycles']:,} "
+                f"| {pct(b['achieved_occupancy'])} | {mac} | {gpu} |"
+            )
+        out.append("")
+    return "\n".join(out)
+
+
 def headline() -> str:
     """The README's opening table."""
     metal_source = (results.load("metal", "reduction") or {}).get("source", "not run")
@@ -225,11 +273,16 @@ def headline() -> str:
 
 
 def build() -> Path:
-    validate.build()
+    data = validate.build()
     update_docs()
+    validation = ROOT / "docs/VALIDATION.md"
+    validation.write_text(replace_block(validation.read_text(), "agreement", agreement_table(data)))
     readme = ROOT / "README.md"
     if readme.exists():
         readme.write_text(replace_block(readme.read_text(), "headline", headline()))
+    final = ROOT / "FINAL.md"
+    if final.exists():
+        final.write_text(replace_block(final.read_text(), "tables", final_tables()))
     template = (ROOT / "dashboard/template.html").read_text()
     payload = json.dumps(dashboard_data(), ensure_ascii=False).replace("</", "<\\/")
     out = ROOT / "dashboard/index.html"
