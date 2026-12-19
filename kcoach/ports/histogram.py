@@ -1,6 +1,8 @@
 import numpy as np
 from numba import cuda
 
+from . import Launch
+
 BINS = 256
 BLOCK = 256
 WARP = 32
@@ -57,8 +59,7 @@ def _launcher(kernel):
         blocks = -(-p.size // (BLOCK * PER_THREAD))
         kernel[blocks, BLOCK](wrap("x", p.inputs["x"]), wrap("hist", p.outputs["hist"]), p.size)
 
-    launch.functions = (kernel,)
-    return launch
+    return Launch(launch, (kernel,))
 
 
 VERSIONS = {

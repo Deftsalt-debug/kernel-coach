@@ -1,22 +1,42 @@
-"""MEASURED on a Kaggle T4: results/t4.json, written by cloud/run_t4.py."""
+"""Read a complete hardware run. Metadata can establish consistency, not hardware authenticity."""
 
-import json
-
-from ..catalog import RESULTS
+from .. import evidence, storage
+from ..catalog import KERNELS, RESULTS
 
 PATH = RESULTS / "t4.json"
-NOT_RUN = "The T4 has not been run yet. See cloud/README.md for the steps, then put t4.json in results/."
+NOT_RUN = "See docs/T4.md for the optional T4 run."
+
+
+def check(data: dict) -> None:
+    if data.get("tag") != "MEASURED" or not evidence.is_t4(data.get("source")):
+        raise ValueError("expected a measurement from a Tesla T4")
+    kernels = data.get("kernels")
+    if not isinstance(kernels, dict) or kernels.keys() != KERNELS.keys():
+        raise ValueError("expected results for all five kernels")
+    ceiling = data.get("ceilings")
+    if not isinstance(ceiling, dict):
+        raise ValueError("missing ceilings")
+    evidence.ceilings(ceiling)
+    for name, entry in kernels.items():
+        if not isinstance(entry, dict):
+            raise ValueError(f"{name}: missing result")
+        evidence.series("t4", name, entry, complete=True)
+        for row in entry["versions"].values():
+            if row["reps"] != ceiling["reps"]:
+                raise ValueError("inconsistent repetition count")
 
 
 def load() -> dict | None:
     if not PATH.exists():
         return None
-    data = json.loads(PATH.read_text())
-    if data.get("tag") != "MEASURED" or "T4" not in data.get("source", ""):
-        raise ValueError("results/t4.json is not a measurement from a Tesla T4")
+    data = storage.read(PATH)
+    try:
+        check(data)
+    except ValueError as e:
+        raise ValueError(f"results/t4.json: {e}") from e
     return data
 
 
 def kernel(name: str) -> dict | None:
     data = load()
-    return data and data["kernels"].get(name)
+    return data and data["kernels"][name]

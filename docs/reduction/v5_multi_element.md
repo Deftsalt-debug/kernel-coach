@@ -83,7 +83,7 @@ Global loads don't change, since every element is still read once. Everything el
 
 Cycles fall from 45,560 to 27,564 (1.65×) and warp instructions from 1.99 million to 280 thousand (7×). IPC drops from 1,178 to 262, and that's a good sign: the kernel now spends its time waiting for data, not issuing bookkeeping.
 
-On the Apple GPU the gap between naive and best is much smaller than the simulator suggests. [docs/METAL.md](../METAL.md) discusses why.
+On the Apple GPU the gap between the first and last versions is much smaller than the simulator suggests. [docs/METAL.md](../METAL.md) discusses why.
 
 <!-- results:begin -->
 | | Tag | `v4_warp_shuffle` | `v5_multi_element` |
@@ -102,5 +102,5 @@ On the Apple GPU the gap between naive and best is much smaller than the simulat
 | Median time, Apple GPU | MEASURED | not run | 0.636 ms |
 | Median time, T4 | MEASURED | not run | not run |
 
-MODELED by Warp Lens, sm_75; SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060; both at 1,048,576 floats. Apple GPU: Apple M4 (10-core GPU, macOS 27.3) at 16,777,216 floats; only the naive and best versions are ported. T4: not run yet. Registers and shared memory per kernel, from ptxas: 14 regs, 32 B → 22 regs, 32 B.
+MODELED by Warp Lens, sm_75 and SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060 at 1,048,576 floats. Apple M4 (10-core GPU, macOS 27.3) measurements cover the first and last steps at 16,777,216 floats. No T4 run. Register and shared-memory use from ptxas was 14 regs, 32 B → 22 regs, 32 B.
 <!-- results:end -->

@@ -1,9 +1,6 @@
 name: CI
 
-on:
-  push:
-    branches: [main]
-  pull_request:
+on: [push, pull_request]
 
 permissions:
   contents: read
@@ -18,28 +15,64 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     container:
-      # The same pinned image sim/Dockerfile builds on. Compiling needs no GPU.
       image: nvidia/cuda:11.8.0-devel-ubuntu22.04@sha256:94fd755736cb58979173d491504f0b573247b1745250249415b07fefc738e41f
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - run: scripts/nvcc_build.sh build/nvcc 4
 
   cpp:
-    name: Run every .cu on the CPU shim
+    name: Check CUDA answers on the CPU
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - run: make -j4 -C tests/cpp run
 
   python:
-    name: Warp Lens, ports and lint
+    name: Model, reports and clean wheel install
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.12'
       - run: uv sync --locked
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run pytest -n auto
+      - run: make lint check-report
+      - run: uv run --locked mypy
+      - run: uv run --locked pytest tests/python/test_warplens_simt.py
+      - run: uv run --locked pytest -n 3
+      - run: make wheel
+
+  dashboard:
+    name: Offline browser, types and accessibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run verify
+
+  metal:
+    name: Typecheck and build Swift host
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: xcrun swiftc -warnings-as-errors -typecheck metal/main.swift
+      - run: xcrun swiftc -O -warnings-as-errors metal/main.swift -o "$RUNNER_TEMP/kcoach-metal"

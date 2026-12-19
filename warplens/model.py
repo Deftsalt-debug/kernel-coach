@@ -15,6 +15,8 @@ INACTIVE = -1
 
 def _rows(addresses) -> np.ndarray:
     a = np.atleast_2d(np.asarray(addresses, dtype=np.int64))
+    if a.ndim != 2:
+        raise ValueError("expected a lane vector or a matrix of warp accesses")
     if a.shape[1] != WARP:
         raise ValueError(f"a warp access has {WARP} lanes, got {a.shape[1]}")
     return a
@@ -32,7 +34,7 @@ def _distinct(values: np.ndarray, active: np.ndarray) -> tuple[np.ndarray, np.nd
 def sectors(addresses, size: int = 4) -> np.ndarray:
     """Requests a load or store generates: the number of distinct 32-byte sectors the warp touches."""
     a = _rows(addresses)
-    if size > SECTOR or (a[a >= 0] % size).any():
+    if size not in (1, 2, 4, 8, 16, SECTOR) or (a[a >= 0] % size).any():
         raise ValueError("accesses must be naturally aligned and fit in one sector")
     _, first = _distinct(a // SECTOR, a >= 0)
     return first.sum(axis=1)
@@ -101,6 +103,8 @@ class Occupancy:
 
 def occupancy(arch: Arch, block_threads: int, registers: int, shared_bytes: int) -> Occupancy:
     """Theoretical occupancy: how many blocks fit in one SM before some resource runs out."""
+    if block_threads <= 0 or registers < 0 or shared_bytes < 0:
+        raise ValueError("expected positive block size and nonnegative resource counts")
     warps = -(-block_threads // WARP)
     regs = -(-registers // arch.register_unit) * arch.register_unit
     limits = {

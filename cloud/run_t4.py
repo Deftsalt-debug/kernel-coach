@@ -9,15 +9,22 @@ import argparse
 import csv
 import datetime
 import io
-import json
+import math
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+# These modules only use the standard library and also run in the CUDA image.
+from kcoach import evidence, storage
+from kcoach.backends import t4
+from kcoach.catalog import KERNELS, ROOT
+
 BUILD = ROOT / "build/t4"
 
 # Names checked with `ncu --query-metrics --chip tu104` (Nsight Compute 2022.3).
@@ -56,7 +63,9 @@ def first_json(text: str) -> dict:
     m = re.search(r"^KC_JSON (.*)$", text, re.M)
     if not m:
         raise RuntimeError(f"no result line in the output:\n{text[-2000:]}")
-    return json.loads(m[1])
+    if len(re.findall(r"^KC_JSON ", text, re.M)) != 1:
+        raise ValueError("expected one result per binary")
+    return storage.decode(m[1], "KC_JSON")
 
 
 def execute(binary: Path, *args: str) -> dict:
@@ -79,20 +88,35 @@ def profile(ncu: str, binary: Path, *args: str) -> dict:
     for row in csv.DictReader(io.StringIO("\n".join(x for x in lines[start:] if x.startswith('"')))):
         if row.get("Metric Name") in METRICS:
             values.setdefault(row["Metric Name"], []).append(float(row["Metric Value"].replace(",", "")))
-    if not values:
-        raise RuntimeError("ncu printed no metrics")
+    if not values or not all(math.isfinite(n) for samples in values.values() for n in samples):
+        raise RuntimeError("ncu did not return finite counters")
     return {METRICS[k]: sum(v) if k.endswith(".sum") else sum(v) / len(v) for k, v in values.items()}
 
 
-def main() -> int:
+def positive(text: str) -> int:
+    value = int(text)
+    if value <= 0:
+        raise argparse.ArgumentTypeError("expected a positive integer")
+    return value
+
+
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", type=Path, default=ROOT / "results/t4.json")
-    ap.add_argument("--reps", type=int, default=30)
-    ap.add_argument("--size", type=int, help="override every problem size (for testing this script)")
-    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
+    ap.add_argument("--out", type=Path, help="results/t4.json by default, or a build file for rehearsals")
+    ap.add_argument("--reps", type=positive, default=30)
+    ap.add_argument("--size", type=positive, help="override every problem size (for testing this script)")
+    ap.add_argument("--jobs", type=positive, default=os.cpu_count() or 2)
     ap.add_argument("--any-gpu", action="store_true", help="accept a GPU that is not a T4 (for testing)")
     ap.add_argument("--build-flags", default="", help="extra nvcc flags")
-    opt = ap.parse_args()
+    opt = ap.parse_args(argv)
+    rehearsal = opt.any_gpu or opt.size is not None
+    target = opt.out or (ROOT / "build/t4-rehearsal/t4.json" if rehearsal else t4.PATH)
+    if rehearsal and target.resolve() == t4.PATH.resolve():
+        ap.error("rehearsals cannot replace results/t4.json")
+    if rehearsal and target.exists():
+        old = storage.read(target)
+        if old.get("tag") != "REHEARSAL":
+            ap.error("choose a new output file for this rehearsal")
 
     nvcc = find("nvcc", "/usr/local/cuda/bin/nvcc", "/usr/local/cuda-*/bin/nvcc", "/opt/conda/bin/nvcc")
     if nvcc is None:
@@ -102,61 +126,82 @@ def main() -> int:
     release = re.search(r"release ([\d.]+)", version)
 
     print(f"Building with {nvcc} (CUDA {release[1] if release else 'unknown'})", flush=True)
-    build = ["bash", str(ROOT / "scripts/nvcc_build.sh"), str(BUILD), str(opt.jobs), *opt.build_flags.split()]
+    build = ["bash", str(ROOT / "scripts/nvcc_build.sh"), str(BUILD), str(opt.jobs), *shlex.split(opt.build_flags)]
     subprocess.run(build, check=True)
 
     size = ["--size", str(opt.size)] if opt.size else []
     reps = ["--reps", str(opt.reps), *(["--warmup", "0"] if opt.any_gpu else [])]
     ceilings = execute(BUILD / "ceilings", *reps, *size)
-    device = ceilings.pop("device")
-    if "T4" not in device and not opt.any_gpu:
+    device = ceilings.pop("device", None)
+    if not isinstance(device, str) or ceilings.get("kernel") != "ceilings" or ceilings.get("reps") != opt.reps:
+        raise ValueError("incorrect ceiling record")
+    simulated = opt.any_gpu and device.startswith("GPGPU-Sim")
+    if not simulated:
+        evidence.ceilings(ceilings)
+    if not evidence.is_t4(device) and not opt.any_gpu:
         sys.exit(f"This is a {device}, not a T4. In Kaggle choose Settings > Accelerator > GPU T4 x2.")
     print(f"Device: {device}", flush=True)
 
     ncu = find("ncu", "/usr/local/cuda*/bin/ncu", "/opt/nvidia/nsight-compute/*/ncu")
     profiling = "Nsight Compute" if ncu else "not available: ncu is not installed"
     kernels: dict[str, dict] = {}
-    failures = []
-    for source in sorted((ROOT / "kernels").glob("*/v*.cu")):
-        kernel, name = source.parent.name, source.stem
+    versions = [(k.name, v.name) for k in KERNELS.values() for v in k.versions]
+    for kernel, name in versions:
         binary = BUILD / f"{kernel}__{name}"
-        try:
-            row = execute(binary, *reps, *size)
-        except RuntimeError as e:
-            failures.append(f"{kernel}/{name}")
-            print(f"FAIL {kernel}/{name}: {e}", flush=True)
-            continue
+        row = execute(binary, *reps, *size)
+        if (row.get("kernel"), row.get("version"), row.get("device"), row.get("reps")) != (
+            kernel,
+            name,
+            device,
+            opt.reps,
+        ):
+            raise ValueError(f"{kernel}/{name}: inconsistent device, version or repetition count")
+        actual_size = evidence.count(row, "size", positive=True)
+        evidence.correctness(row)
+        if simulated:
+            for field in ("min_ms", "median_ms", "max_ms"):
+                evidence.number(row, field)
+                row.pop(field)
+        else:
+            evidence.timing(kernel, actual_size, row)
+        if kernel in kernels and kernels[kernel]["size"] != actual_size:
+            raise ValueError(f"{kernel}: versions ran at different problem sizes")
         if ncu and profiling == "Nsight Compute":
             try:
                 row["counters"] = profile(ncu, binary, *size)
-            except (RuntimeError, subprocess.TimeoutExpired, ValueError) as e:
+            except (RuntimeError, OSError, subprocess.TimeoutExpired, ValueError) as e:
                 profiling = f"not available: {e}"
-                print("Nsight Compute can't profile here, so this run keeps CUDA event timings only.")
+                print("Nsight Compute unavailable. Continuing without hardware counters.")
                 print(f"  {e}", flush=True)
         for key in ("kernel", "version", "device"):
             row.pop(key)
         entry = kernels.setdefault(kernel, {"size": row["size"], "versions": {}})
         row.pop("size")
         entry["versions"][name] = row
-        print(f"ok   {kernel}/{name:26} {row['median_ms']:10.4f} ms", flush=True)
+        timing = "simulation only" if simulated else f"{row['median_ms']:10.4f} ms"
+        print(f"ok   {kernel}/{name:26} {timing}", flush=True)
 
     data = {
         # Only a real T4 may produce a MEASURED file. Rehearsals on a simulator say so.
-        "tag": "MEASURED" if "T4" in device else "REHEARSAL",
+        "tag": "REHEARSAL" if rehearsal else "MEASURED",
         "source": device,
         "cuda": release[1] if release else None,
         "gpu": gpu_details(),
         "date": datetime.date.today().isoformat(),
-        "timer": "CUDA events, median",
+        "timer": None if simulated else "CUDA events, median",
         "profiling": profiling,
-        "ceilings": ceilings,
+        "ceilings": None if simulated else ceilings,
         "kernels": kernels,
     }
-    opt.out.parent.mkdir(parents=True, exist_ok=True)
-    opt.out.write_text(json.dumps(data, indent=1) + "\n")
-    print(f"\nWrote {opt.out}" + (f"\nFAILED: {', '.join(failures)}" if failures else "\nEvery version passed."))
-    return 1 if failures else 0
+    if not rehearsal:
+        t4.check(data)
+    storage.write(target, storage.encode(data))
+    print(f"\nWrote {target} ({data['tag']}). All {len(versions)} versions passed.")
+    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        sys.exit(f"T4 run failed: {error}")

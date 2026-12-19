@@ -9,6 +9,8 @@
 #include <cuda_runtime.h>
 
 #include <algorithm>
+#include <charconv>
+#include <climits>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -73,20 +75,41 @@ struct Options {
     int warmup = 3;
 };
 
+[[noreturn]] inline void usage_error(const char* message) {
+    std::fprintf(stderr, "%s. Use --size N --reps N --warmup N (only warmup can be zero).\n", message);
+    std::exit(2);
+}
+
 inline Options parse(int argc, char** argv) {
     Options o;
-    for (int i = 1; i + 1 < argc; i += 2) {
+    if (argc % 2 == 0) usage_error("Missing option value");
+    for (int i = 1; i < argc; i += 2) {
         const std::string key = argv[i];
-        const int value = std::atoi(argv[i + 1]);
+        const char* text = argv[i + 1];
+        const char* end = text + std::strlen(text);
+        int value = 0;
+        const auto parsed = std::from_chars(text, end, value);
+        if (parsed.ec != std::errc() || parsed.ptr != end || value < (key == "--warmup" ? 0 : 1))
+            usage_error("Invalid integer");
         if (key == "--size") o.size = value;
         else if (key == "--reps") o.reps = value;
         else if (key == "--warmup") o.warmup = value;
-        else { std::fprintf(stderr, "unknown option %s\n", key.c_str()); std::exit(2); }
+        else usage_error("Unknown option");
     }
+    // The largest launch rounds up to 4,096 elements. All device offsets use signed int.
+    if (o.size > INT_MAX - 4095 || o.reps > INT_MAX - o.warmup) usage_error("Integer range exceeded");
     return o;
 }
 
+inline void check_extent(const std::string& kernel, int size) {
+    // 46,336 is the largest multiple of 64 whose square fits a signed 32-bit index.
+    if (((kernel == "sgemm" || kernel == "transpose") && size > 46336)
+        || (kernel == "softmax" && size > (INT_MAX / 512 / 8) * 8))
+        usage_error("Padded matrix exceeds 32-bit indices");
+}
+
 inline double median(std::vector<double> v) {
+    if (v.empty()) usage_error("Missing timing samples");
     std::sort(v.begin(), v.end());
     const size_t n = v.size();
     return n % 2 ? v[n / 2] : 0.5 * (v[n / 2 - 1] + v[n / 2]);
@@ -95,6 +118,7 @@ inline double median(std::vector<double> v) {
 // Run warm-up launches, then `reps` timed launches, check the final output, and print one JSON line.
 template <class Problem>
 int run(const char* version, void (*launch)(Problem&), const Options& opt, bool quiet = false) {
+    check_extent(Problem::kName, opt.size);
     Problem p(opt.size > 0 ? opt.size : Problem::kDefaultSize);
 
     cudaEvent_t start, stop;
@@ -122,7 +146,7 @@ int run(const char* version, void (*launch)(Problem&), const Options& opt, bool 
         std::printf("KC_JSON {\"kernel\":\"%s\",\"version\":\"%s\",\"size\":%d,\"device\":\"%s\","
                     "\"correct\":%s,\"error_over_tolerance\":%.4g,\"flops\":%.0f,\"reps\":%d,"
                     "\"median_ms\":%.6f,\"min_ms\":%.6f,\"max_ms\":%.6f}\n",
-                    Problem::kName, version, p.size, prop.name, c.ok ? "true" : "false", c.worst,
+                    Problem::kName, version, p.size, prop.name, c.ok ? "true" : "false", std::isfinite(c.worst) ? c.worst : 1e30,
                     p.flops(), opt.reps, median(ms), *std::min_element(ms.begin(), ms.end()),
                     *std::max_element(ms.begin(), ms.end()));
         std::fflush(stdout);

@@ -3,7 +3,9 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+PACKAGE = Path(__file__).resolve().parent
+BUNDLED = (PACKAGE / "snapshot/results").is_dir()
+ROOT = PACKAGE / "snapshot" if BUNDLED else PACKAGE.parent
 RESULTS = ROOT / "results"
 
 
@@ -21,8 +23,17 @@ class Kernel:
     sim_size: int  # GPGPU-Sim and Warp Lens use the same size, so they can be compared
     versions: tuple[Version, ...]
 
+    def check_size(self, size: int) -> None:
+        # Device offsets are signed int. Tiling can round the requested extent up.
+        limit = {"sgemm": 46336, "transpose": 46336, "softmax": 4194296}.get(self.name, 2147479552)
+        if not 0 < size <= limit:
+            raise ValueError(f"{self.name}: size must be between 1 and {limit} for 32-bit indexing")
+
     def describe_size(self, size: int) -> str:
-        return self.size_label.format(n=size)
+        label = self.size_label.format(n=size)
+        if size == 1:
+            return label.replace("1 bytes", "1 byte").replace("1 floats", "1 float").replace("1 rows", "1 row")
+        return label
 
 
 def _kernel(name, title, size_label, sim_size, **versions) -> Kernel:

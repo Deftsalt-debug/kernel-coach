@@ -74,5 +74,5 @@ Both tools count 20.6 requests per atomic, and they match exactly even though th
 | Median time, Apple GPU | MEASURED | 2.893 ms |
 | Median time, T4 | MEASURED | not run |
 
-MODELED by Warp Lens, sm_75; SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060; both at 1,048,576 bytes, 256 bins. Apple GPU: Apple M4 (10-core GPU, macOS 27.3) at 16,777,216 bytes, 256 bins; only the naive and best versions are ported. T4: not run yet. Registers and shared memory per kernel, from ptxas: 17 regs, 0 B.
+MODELED by Warp Lens, sm_75 and SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060 at 1,048,576 bytes, 256 bins. Apple M4 (10-core GPU, macOS 27.3) measurements cover the first and last steps at 16,777,216 bytes, 256 bins. No T4 run. Register and shared-memory use from ptxas was 17 regs, 0 B.
 <!-- results:end -->

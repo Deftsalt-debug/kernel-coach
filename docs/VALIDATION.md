@@ -16,7 +16,7 @@ Both run the same problem size on the same input. `kcoach validate` writes every
 stated cause.
 
 <!-- agreement:begin -->
-MODELED by Warp Lens, sm_75. SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060.
+Warp Lens (Warp Lens, sm_75) and GPGPU-Sim c3eeb6d19016, config SM75_RTX2060 use the same problem sizes.
 
 | Quantity | Agree within 2% |
 |---|---|
@@ -27,7 +27,7 @@ MODELED by Warp Lens, sm_75. SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RT
 | SIMD efficiency | 15 of 20 |
 | occupancy | 3 of 20 |
 
-Every disagreement:
+The table lists every disagreement outside that tolerance.
 
 | Version | Quantity | MODELED | SIMULATED | Cause |
 |---|---|---|---|---|

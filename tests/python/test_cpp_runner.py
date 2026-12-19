@@ -4,14 +4,11 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 
 import pytest
 
 from kcoach.catalog import ROOT
-
-sys.path.insert(0, str(ROOT / "tests/cpp"))
-from translate import split_top_level, translate
+from tests.cpp.translate import split_top_level, translate
 
 CXX = os.environ.get("CXX", "c++")
 CPP = ROOT / "tests/cpp"

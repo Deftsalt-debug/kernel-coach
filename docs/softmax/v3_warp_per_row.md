@@ -115,5 +115,5 @@ Warp instructions drop by 39% and SIMD efficiency reaches 100%. Cycles fall by 1
 | Median time, Apple GPU | MEASURED | not run | 0.734 ms |
 | Median time, T4 | MEASURED | not run | not run |
 
-MODELED by Warp Lens, sm_75; SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060; both at 1024 rows × 512. Apple GPU: Apple M4 (10-core GPU, macOS 27.3) at 16384 rows × 512; only the naive and best versions are ported. T4: not run yet. Registers and shared memory per kernel, from ptxas: 29 regs, 2,048 B → 36 regs, 0 B.
+MODELED by Warp Lens, sm_75 and SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060 at 1024 rows × 512. Apple M4 (10-core GPU, macOS 27.3) measurements cover the first and last steps at 16384 rows × 512. No T4 run. Register and shared-memory use from ptxas was 29 regs, 2,048 B → 36 regs, 0 B.
 <!-- results:end -->

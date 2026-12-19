@@ -1,20 +1,22 @@
 # Reproducing the results
 
-CI compiles every `.cu` file, runs them on the CPU shim, and tests Warp Lens. The steps below need
-Docker or a Mac GPU, so they run locally.
+## Check the recorded run
 
-## Once
+Install [uv](https://docs.astral.sh/uv/), Make, a C++17 compiler and Node 22 or later. The project pins Python 3.12 and uses a lockfile for each language. `make setup` installs Python and JavaScript dependencies. GPU tools are optional.
 
-```bash
-brew install uv
-```
-
-```bash
+```sh
 make setup
+npx playwright install chromium
+make verify
 ```
 
-`make setup` installs the pinned Python environment and looks for Docker. Docker Desktop, OrbStack and
-Colima all work. If none is running, it prints how to get one. Only `make sim` needs it.
+`make verify` runs the CPU shim, Python tests, lint, type checks, report freshness, installed wheel checks and the offline dashboard tests. Use `JOBS=2 make verify` on a smaller machine. CI also compiles CUDA for sm_75 and typechecks and compiles the Swift host. GPU timing runs are manual.
+
+The installed wheel includes a read-only copy of the evidence and lessons. Use `kcoach compare all`, `kcoach validate` or `kcoach report` to find the verified dashboard. Small explicit-size Warp Lens runs are also available. Use a source checkout to save new results.
+
+## Collect fresh evidence
+
+Use a disposable checkout before `make all`. This full sequence rebuilds simulator, model and Mac results, updates the dashboard and reruns the checks. It may take over an hour on Apple Silicon. Docker is needed for `make sim` and `make ptxas`. Metal needs an Apple GPU and Apple's command line tools. Install Chromium as above first.
 
 ## Simulated results (GPGPU-Sim)
 
@@ -27,10 +29,10 @@ linux/amd64, which Apple Silicon runs under emulation. Then every version is com
 simulated for one launch. Expect about 30 minutes with four simulations at a time. To run one kernel:
 
 ```bash
-uv run kcoach run transpose --backend sim
+uv run --locked kcoach run transpose --backend sim
 ```
 
-Logs, PTX and per-line counters stay in `build/sim/`. Only the parsed JSON goes to `results/sim/`.
+Logs, PTX and per-line counters stay in a fresh directory under `build/sim/`. An explicit `--size` puts logs in `build/sim-adhoc/` and leaves published results alone. Only the parsed JSON goes to `results/sim/`.
 
 ### Where to look in GPGPU-Sim's source
 
@@ -79,7 +81,7 @@ make metal
 
 ## Measured results (T4)
 
-See [cloud/README.md](../cloud/README.md).
+See [the optional T4 run](T4.md).
 
 ## After any new result
 
@@ -87,4 +89,4 @@ See [cloud/README.md](../cloud/README.md).
 make report
 ```
 
-This rebuilds the dashboard and every table in the docs. A test fails if they're out of date.
+This regenerates the dashboard, agreement file, tables and code diffs. Use `uv run --locked kcoach report --check` for a read-only comparison. Review the prose after each new run.

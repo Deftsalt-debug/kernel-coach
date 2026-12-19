@@ -1,12 +1,13 @@
 """SIMULATED: run versions in GPGPU-Sim (inside Docker) and parse what it prints."""
 
-import json
+import math
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
-from .. import results
+from .. import evidence, results, storage
 from ..catalog import KERNELS, ROOT
 
 IMAGE = "kcoach-gpgpusim:c3eeb6d"
@@ -21,7 +22,7 @@ Any one of these works:
   OrbStack         brew install orbstack                             then start the app
   Colima           brew install colima docker && colima start --vm-type vz --vz-rosetta --cpu 6 --memory 8
 
-Then run `make sim` again. Everything else in the repo works without Docker."""
+Then run `make sim` again. You can still run make verify without Docker."""
 
 
 def require_docker() -> None:
@@ -36,18 +37,24 @@ def ensure_image() -> None:
         subprocess.run(["docker", "build", "--platform", "linux/amd64", "-t", IMAGE, str(ROOT / "sim")], check=True)
 
 
-def container(*command: str) -> None:
+def container(raw: Path, *command: str) -> None:
     ensure_image()
     subprocess.run(
-        ["docker", "run", "--rm", "--platform", "linux/amd64", "-v", f"{ROOT}:/work", "-w", "/work",
+        ["docker", "run", "--rm", "--network", "none", "--platform", "linux/amd64",
+         "-v", f"{ROOT}:/work:ro", "-v", f"{raw}:/out", "-w", "/work",
          "--entrypoint", "bash", IMAGE, *command], check=True)  # fmt: skip
 
 
 def run(kernel: str, versions: list[str], jobs: int = 5, size: int | None = None) -> dict:
-    n = size or KERNELS[kernel].sim_size
-    raw = "build/sim-adhoc" if size else "build/sim"  # trying a size must not overwrite the real evidence
-    container("sim/run.sh", f"/work/{raw}", str(jobs), *(f"{kernel}/{v}:{n}" for v in versions))
-    return collect(kernel, versions, store=size is None, raw=ROOT / raw)
+    if jobs < 1 or (size is not None and size < 1):
+        raise ValueError("jobs and problem size must be positive")
+    n = KERNELS[kernel].sim_size if size is None else size
+    base = ROOT / "build" / ("sim-adhoc" if size is not None else "sim")
+    base.mkdir(parents=True, exist_ok=True)
+    raw = Path(tempfile.mkdtemp(prefix=f"{kernel}-", dir=base))
+    print(f"Raw evidence in {raw.relative_to(ROOT)}", flush=True)
+    container(raw, "sim/run.sh", "/out", str(jobs), *(f"{kernel}/{v}:{n}" for v in versions))
+    return collect(kernel, versions, store=size is None, raw=raw)
 
 
 def collect(kernel: str, versions: list[str], store: bool = True, raw: Path = ROOT / "build/sim") -> dict:
@@ -56,6 +63,8 @@ def collect(kernel: str, versions: list[str], store: bool = True, raw: Path = RO
     if len(sizes) != 1:
         raise ValueError(f"{kernel}: versions were simulated at different sizes: {sizes}")
     header = {"tag": "SIMULATED", "source": f"GPGPU-Sim {COMMIT}, config {CONFIG}", "size": sizes.pop()}
+    if store and header["size"] != KERNELS[kernel].sim_size:
+        raise ValueError(f"{kernel}: unexpected published size {header['size']}")
     if store:
         return results.update_versions("sim", kernel, header, parsed)
     return {**header, "versions": parsed}
@@ -63,29 +72,55 @@ def collect(kernel: str, versions: list[str], store: bool = True, raw: Path = RO
 
 def last(log: str, name: str) -> float:
     """Counters are cumulative and printed after each kernel, so the last value covers the whole run."""
-    found = re.findall(rf"^\s*{re.escape(name)}\s*=\s*([-\d.naif]+)", log, re.M)
+    found = re.findall(rf"^[ \t]*{re.escape(name)}[ \t]*=[ \t]*([^\n]*)$", log, re.M)
     if not found:
         raise ValueError(f"GPGPU-Sim did not print {name}")
-    return float(found[-1])
+    text = found[-1].strip()
+    if name == "gpu_tot_occupancy":
+        text = text.removesuffix("%")
+    try:
+        value = float(text)
+    except ValueError as e:
+        raise ValueError(f"invalid {name}: {text!r}") from e
+    if not math.isfinite(value) or value < 0 or (name != "gpu_tot_occupancy" and not value.is_integer()):
+        raise ValueError(f"invalid {name}: {text!r}")
+    return value
+
+
+def warp_counts(log: str) -> dict[int, int]:
+    """The final cumulative distribution must include all 32 active-lane buckets."""
+    distributions = re.findall(r"^Stall:.*$", log, re.M)
+    if not distributions:
+        raise ValueError("missing warp distribution")
+    counts = re.findall(r"\bW(\d+):(\d+)\b", distributions[-1])
+    issued = {int(k): int(n) for k, n in counts}
+    if len(counts) != 32 or set(issued) != set(range(1, 33)) or not sum(issued.values()):
+        raise ValueError("invalid warp distribution")
+    return issued
 
 
 def parse(directory: Path) -> dict:
+    status = storage.read(directory / "status.json")
+    if status.get("exit") != 0:
+        raise RuntimeError(f"simulation failed (exit {status.get('exit')}), see {directory}/run.log")
+    if status.get("config") != CONFIG:
+        raise ValueError(f"expected simulator configuration {CONFIG}")
     log = (directory / "run.log").read_text(errors="replace")
-    status = json.loads((directory / "status.json").read_text())
-    host = re.search(r"^KC_JSON (.*)$", log, re.M)
-    if status["exit"] or not host:
-        raise RuntimeError(f"simulation failed (exit {status['exit']}), see {directory}/run.log")
-    app = json.loads(host[1])
-
-    # W<k> counts cycles in which a warp with k active lanes was issued.
-    distribution = re.findall(r"^Stall:.*$", log, re.M)[-1]
-    issued = {int(k): int(n) for k, n in re.findall(r"W(\d+):(\d+)", distribution) if int(k) > 0}
+    host = re.findall(r"^KC_JSON (.*)$", log, re.M)
+    if len(host) != 1:
+        raise ValueError(f"expected one KC_JSON line in {directory}/run.log")
+    app = storage.decode(host[0], "KC_JSON")
+    if directory.name != f"{app.get('kernel')}__{app.get('version')}" or app.get("reps") != 1:
+        raise ValueError(f"expected a single run of {directory.name}")
+    evidence.correctness(app)
+    issued = warp_counts(log)
     l1, l1_miss = last(log, "L1D_total_cache_accesses"), last(log, "L1D_total_cache_misses")
     l2, l2_miss = last(log, "L2_total_cache_accesses"), last(log, "L2_total_cache_misses")
     cycles, instructions = last(log, "gpu_tot_sim_cycle"), last(log, "gpu_tot_sim_insn")
-    blocks = [int(b) for b in re.findall(r"^gpu_tot_issued_cta = (\d+)", log, re.M)]
-    return {
-        "size": app["size"],
+    if cycles == 0 or l1_miss > l1 or l2_miss > l2:
+        raise ValueError(f"inconsistent counters in {directory}")
+    row = {
+        "size": evidence.count(app, "size", positive=True),
         "correct": app["correct"],
         "error_over_tolerance": app["error_over_tolerance"],
         "cycles": int(cycles),
@@ -93,7 +128,7 @@ def parse(directory: Path) -> dict:
         "instructions": int(instructions),
         "ipc": round(instructions / cycles, 4),
         "achieved_occupancy": last(log, "gpu_tot_occupancy") / 100,
-        "blocks": blocks[-1] if blocks else None,
+        "blocks": int(last(log, "gpu_tot_issued_cta")),
         "warp_instructions": sum(issued.values()),
         "simd_efficiency": sum(k * n for k, n in issued.items()) / (32 * sum(issued.values())),
         "l1_accesses": int(l1),
@@ -104,8 +139,10 @@ def parse(directory: Path) -> dict:
         "global_writes_past_l1": int(last(log, "gpgpu_n_mem_write_global")),
         "bank_conflict_cycles": int(last(log, "gpgpu_n_shmem_bkconflict")),
         "classes": classes(directory),
-        "wall_seconds": status["wall_seconds"],
+        "wall_seconds": evidence.count(status, "wall_seconds"),
     }
+    evidence.counters(row, "sim")
+    return row
 
 
 _MEMORY_OP = re.compile(r"\b(ld|st|atom)(?:\.volatile)?\.(global|shared)\.")
@@ -127,6 +164,8 @@ def classes(directory: Path) -> dict:
         _, _, _, passes, shared_warps, requests, global_warps, *_ = (int(v) for v in values.split())
         if not (shared_warps or global_warps):
             continue
+        if name not in ptx or not 1 <= int(line) <= len(ptx[name]):
+            raise ValueError(f"{directory.name}: unknown PTX location {name}:{line}")
         op = _MEMORY_OP.search(ptx[name][int(line) - 1])
         if op is None:
             raise ValueError(f"{directory.name}: {name}:{line} has memory counters but no memory access")

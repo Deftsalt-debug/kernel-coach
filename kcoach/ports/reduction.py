@@ -1,6 +1,8 @@
 import numpy as np
 from numba import cuda
 
+from . import Launch
+
 BLOCK = 256
 WARP = 32
 WARPS_PER_BLOCK = BLOCK // WARP
@@ -98,8 +100,7 @@ def _launcher(kernel, per_block):
         blocks = -(-p.size // per_block)
         kernel[blocks, BLOCK](wrap("x", p.inputs["x"]), wrap("out", p.outputs["out"]), p.size)
 
-    launch.functions = (kernel, warp_sum)
-    return launch
+    return Launch(launch, (kernel, warp_sum))
 
 
 VERSIONS = {

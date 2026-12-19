@@ -1,6 +1,6 @@
 # CUDA to Metal
 
-The Metal ports in [`metal/shaders/`](../metal/shaders) cover the naive and the best version of each
+The Metal ports in [`metal/shaders/`](../metal/shaders) cover the first and last versions of each
 kernel. They run the same ideas on hardware that is at hand. The CUDA files remain the source of truth.
 
 ## Mapping
@@ -51,7 +51,7 @@ often one add at a time, so something must be combining them first, perhaps with
 Apple doesn't document it, and these timings can't show whether the compiler or the hardware does it. In
 GPGPU-Sim the same kernel manages about one atomic per cycle.
 
-**Reduction is already limited by memory.** The best version reads 64 MiB at 105.6 GB/s. The read
+**Reduction is already limited by memory.** The last version reads 64 MiB at 105.6 GB/s. The read
 benchmark peaks at 103.9 GB/s, so within the spread of the timings there's nothing left to gain.
 
 **Tiling doesn't help the transpose.** The naive version writes down columns, which costs 8× the

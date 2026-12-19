@@ -90,17 +90,6 @@
    },
    "sites": [
     {
-     "line": 22,
-     "space": "global",
-     "op": "load",
-     "array": "x",
-     "size": 4,
-     "warp_instructions": 8192,
-     "lanes": 262144,
-     "requests": 32768,
-     "ideal": 32768
-    },
-    {
      "line": 24,
      "space": "global",
      "op": "load",
@@ -112,10 +101,21 @@
      "ideal": 32768
     },
     {
-     "line": 25,
+     "line": 26,
+     "space": "global",
+     "op": "load",
+     "array": "x",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 27,
      "space": "shared",
      "op": "store",
-     "array": "shared@19",
+     "array": "shared@21",
      "size": 4,
      "warp_instructions": 8192,
      "lanes": 262144,
@@ -123,10 +123,10 @@
      "ideal": 8192
     },
     {
-     "line": 30,
+     "line": 32,
      "space": "shared",
      "op": "load",
-     "array": "shared@19",
+     "array": "shared@21",
      "size": 4,
      "warp_instructions": 12288,
      "lanes": 261120,
@@ -134,10 +134,10 @@
      "ideal": 12288
     },
     {
-     "line": 30,
+     "line": 32,
      "space": "shared",
      "op": "load",
-     "array": "shared@19",
+     "array": "shared@21",
      "size": 4,
      "warp_instructions": 12288,
      "lanes": 261120,
@@ -145,10 +145,10 @@
      "ideal": 12288
     },
     {
-     "line": 30,
+     "line": 32,
      "space": "shared",
      "op": "store",
-     "array": "shared@19",
+     "array": "shared@21",
      "size": 4,
      "warp_instructions": 12288,
      "lanes": 261120,
@@ -156,10 +156,10 @@
      "ideal": 12288
     },
     {
-     "line": 33,
+     "line": 35,
      "space": "shared",
      "op": "load",
-     "array": "shared@19",
+     "array": "shared@21",
      "size": 4,
      "warp_instructions": 1024,
      "lanes": 1024,
@@ -167,7 +167,7 @@
      "ideal": 1024
     },
     {
-     "line": 33,
+     "line": 35,
      "space": "global",
      "op": "store",
      "array": "max",
@@ -178,7 +178,7 @@
      "ideal": 1024
     },
     {
-     "line": 41,
+     "line": 43,
      "space": "global",
      "op": "load",
      "array": "max",
@@ -189,7 +189,7 @@
      "ideal": 8192
     },
     {
-     "line": 44,
+     "line": 46,
      "space": "global",
      "op": "load",
      "array": "x",
@@ -200,10 +200,10 @@
      "ideal": 65536
     },
     {
-     "line": 45,
+     "line": 47,
      "space": "shared",
      "op": "store",
-     "array": "shared@38",
+     "array": "shared@40",
      "size": 4,
      "warp_instructions": 8192,
      "lanes": 262144,
@@ -211,10 +211,10 @@
      "ideal": 8192
     },
     {
-     "line": 50,
+     "line": 52,
      "space": "shared",
      "op": "load",
-     "array": "shared@38",
+     "array": "shared@40",
      "size": 4,
      "warp_instructions": 12288,
      "lanes": 261120,
@@ -222,10 +222,10 @@
      "ideal": 12288
     },
     {
-     "line": 50,
+     "line": 52,
      "space": "shared",
      "op": "load",
-     "array": "shared@38",
+     "array": "shared@40",
      "size": 4,
      "warp_instructions": 12288,
      "lanes": 261120,
@@ -233,10 +233,10 @@
      "ideal": 12288
     },
     {
-     "line": 50,
+     "line": 52,
      "space": "shared",
      "op": "store",
-     "array": "shared@38",
+     "array": "shared@40",
      "size": 4,
      "warp_instructions": 12288,
      "lanes": 261120,
@@ -244,10 +244,10 @@
      "ideal": 12288
     },
     {
-     "line": 53,
+     "line": 55,
      "space": "shared",
      "op": "load",
-     "array": "shared@38",
+     "array": "shared@40",
      "size": 4,
      "warp_instructions": 1024,
      "lanes": 1024,
@@ -255,7 +255,7 @@
      "ideal": 1024
     },
     {
-     "line": 53,
+     "line": 55,
      "space": "global",
      "op": "store",
      "array": "sum",
@@ -266,7 +266,7 @@
      "ideal": 1024
     },
     {
-     "line": 60,
+     "line": 62,
      "space": "global",
      "op": "load",
      "array": "max",
@@ -277,7 +277,7 @@
      "ideal": 8192
     },
     {
-     "line": 61,
+     "line": 63,
      "space": "global",
      "op": "load",
      "array": "sum",
@@ -288,7 +288,7 @@
      "ideal": 8192
     },
     {
-     "line": 63,
+     "line": 65,
      "space": "global",
      "op": "load",
      "array": "x",
@@ -299,7 +299,7 @@
      "ideal": 65536
     },
     {
-     "line": 63,
+     "line": 65,
      "space": "global",
      "op": "store",
      "array": "y",
@@ -365,17 +365,6 @@
    },
    "sites": [
     {
-     "line": 78,
-     "space": "global",
-     "op": "load",
-     "array": "x",
-     "size": 4,
-     "warp_instructions": 8192,
-     "lanes": 262144,
-     "requests": 32768,
-     "ideal": 32768
-    },
-    {
      "line": 80,
      "space": "global",
      "op": "load",
@@ -387,21 +376,21 @@
      "ideal": 32768
     },
     {
-     "line": 81,
-     "space": "shared",
-     "op": "store",
-     "array": "shared@74",
-     "size": 4,
-     "warp_instructions": 8192,
-     "lanes": 262144,
-     "requests": 8192,
-     "ideal": 8192
-    },
-    {
      "line": 82,
+     "space": "global",
+     "op": "load",
+     "array": "x",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 83,
      "space": "shared",
      "op": "store",
-     "array": "shared@75",
+     "array": "shared@76",
      "size": 4,
      "warp_instructions": 8192,
      "lanes": 262144,
@@ -409,54 +398,21 @@
      "ideal": 8192
     },
     {
-     "line": 87,
-     "space": "shared",
-     "op": "load",
-     "array": "shared@74",
-     "size": 4,
-     "warp_instructions": 12288,
-     "lanes": 261120,
-     "requests": 12288,
-     "ideal": 12288
-    },
-    {
-     "line": 87,
-     "space": "shared",
-     "op": "load",
-     "array": "shared@75",
-     "size": 4,
-     "warp_instructions": 12288,
-     "lanes": 261120,
-     "requests": 12288,
-     "ideal": 12288
-    },
-    {
-     "line": 87,
-     "space": "shared",
-     "op": "load",
-     "array": "shared@74",
-     "size": 4,
-     "warp_instructions": 12288,
-     "lanes": 261120,
-     "requests": 12288,
-     "ideal": 12288
-    },
-    {
-     "line": 87,
-     "space": "shared",
-     "op": "load",
-     "array": "shared@75",
-     "size": 4,
-     "warp_instructions": 12288,
-     "lanes": 261120,
-     "requests": 12288,
-     "ideal": 12288
-    },
-    {
-     "line": 88,
+     "line": 84,
      "space": "shared",
      "op": "store",
-     "array": "shared@74",
+     "array": "shared@77",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 8192,
+     "ideal": 8192
+    },
+    {
+     "line": 89,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@76",
      "size": 4,
      "warp_instructions": 12288,
      "lanes": 261120,
@@ -466,8 +422,8 @@
     {
      "line": 89,
      "space": "shared",
-     "op": "store",
-     "array": "shared@75",
+     "op": "load",
+     "array": "shared@77",
      "size": 4,
      "warp_instructions": 12288,
      "lanes": 261120,
@@ -475,21 +431,54 @@
      "ideal": 12288
     },
     {
-     "line": 92,
+     "line": 89,
      "space": "shared",
      "op": "load",
-     "array": "shared@74",
+     "array": "shared@76",
      "size": 4,
-     "warp_instructions": 8192,
-     "lanes": 262144,
-     "requests": 8192,
-     "ideal": 8192
+     "warp_instructions": 12288,
+     "lanes": 261120,
+     "requests": 12288,
+     "ideal": 12288
     },
     {
-     "line": 93,
+     "line": 89,
      "space": "shared",
      "op": "load",
-     "array": "shared@75",
+     "array": "shared@77",
+     "size": 4,
+     "warp_instructions": 12288,
+     "lanes": 261120,
+     "requests": 12288,
+     "ideal": 12288
+    },
+    {
+     "line": 90,
+     "space": "shared",
+     "op": "store",
+     "array": "shared@76",
+     "size": 4,
+     "warp_instructions": 12288,
+     "lanes": 261120,
+     "requests": 12288,
+     "ideal": 12288
+    },
+    {
+     "line": 91,
+     "space": "shared",
+     "op": "store",
+     "array": "shared@77",
+     "size": 4,
+     "warp_instructions": 12288,
+     "lanes": 261120,
+     "requests": 12288,
+     "ideal": 12288
+    },
+    {
+     "line": 94,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@76",
      "size": 4,
      "warp_instructions": 8192,
      "lanes": 262144,
@@ -498,6 +487,17 @@
     },
     {
      "line": 95,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@77",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 8192,
+     "ideal": 8192
+    },
+    {
+     "line": 97,
      "space": "global",
      "op": "load",
      "array": "x",
@@ -508,7 +508,7 @@
      "ideal": 65536
     },
     {
-     "line": 95,
+     "line": 97,
      "space": "global",
      "op": "store",
      "array": "y",
@@ -563,7 +563,7 @@
    },
    "sites": [
     {
-     "line": 102,
+     "line": 104,
      "space": "global",
      "op": "load",
      "array": "x",
@@ -574,7 +574,7 @@
      "ideal": 4096
     },
     {
-     "line": 104,
+     "line": 106,
      "space": "global",
      "op": "load",
      "array": "x",
@@ -585,7 +585,7 @@
      "ideal": 61440
     },
     {
-     "line": 113,
+     "line": 115,
      "space": "global",
      "op": "load",
      "array": "x",
@@ -596,7 +596,7 @@
      "ideal": 65536
     },
     {
-     "line": 113,
+     "line": 115,
      "space": "global",
      "op": "store",
      "array": "y",

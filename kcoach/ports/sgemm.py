@@ -1,6 +1,8 @@
 import numpy as np
 from numba import cuda
 
+from . import Launch
+
 T = 16
 RI = 4  # rows per thread
 RJ = 4  # columns per thread
@@ -141,8 +143,7 @@ def _launcher(kernel, rows, cols, vector=1):
         )
         kernel[(p.size // cols, p.size // rows), (T, T)](A, B, C, p.size)
 
-    launch.functions = (kernel,)
-    return launch
+    return Launch(launch, (kernel,))
 
 
 VERSIONS = {

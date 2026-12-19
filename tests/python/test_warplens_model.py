@@ -125,3 +125,17 @@ def test_small_blocks_hit_the_block_limit():
     # One-warp blocks: 32 warp slots, but Turing holds only 16 blocks per SM.
     o = model.occupancy(ARCHES["sm_75"], 32, 8, 0)
     assert (o.blocks_per_sm, o.fraction, o.limited_by) == (16, 0.5, ("blocks",))
+
+
+@pytest.mark.parametrize("size", [0, -1, 3, 64])
+def test_sectors_require_a_real_aligned_access_width(size):
+    with pytest.raises(ValueError, match="aligned"):
+        model.sectors(4 * LANES, size)
+
+
+def test_access_shape_and_resource_limits():
+    with pytest.raises(ValueError, match="matrix"):
+        model.sectors(np.zeros((1, 32, 2)))
+    for threads, registers, shared in ((0, 0, 0), (-1, 0, 0), (32, -1, 0), (32, 1, -4)):
+        with pytest.raises(ValueError, match="resource"):
+            model.occupancy(ARCHES["sm_75"], threads, registers, shared)

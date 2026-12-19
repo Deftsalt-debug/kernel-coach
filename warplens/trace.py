@@ -10,7 +10,9 @@ A block is analysed and discarded as soon as it finishes, so memory use does not
 
 import sys
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Protocol, cast
 
 import numpy as np
 from numba.cuda.simulator import kernel as _kernel
@@ -23,6 +25,23 @@ from .simt import FlowGraph, replay
 _TOOL = sys.monitoring.PROFILER_ID
 _LINE = sys.monitoring.events.LINE
 _atomic_lock = threading.Lock()
+
+
+class _Lane(Protocol):
+    """Numba block-thread fields plus the data installed by _init_thread."""
+
+    _manager: "_Manager"
+    thread_id: int
+    kc_lines: list[int]
+    kc_starts: list[int]
+    kc_addresses: list[int]
+    kc_keys: list[tuple]
+
+    def syncthreads(self) -> None: ...
+
+
+# Only use this in a simulated CUDA thread. Avoid a per-access wrapper in the trace hot path.
+_thread = cast(Callable[[], _Lane], threading.current_thread)
 
 
 @dataclass
@@ -68,7 +87,7 @@ class _Array:
             if not 0 <= i < limit:
                 raise IndexError(f"{self.name}{index} is out of bounds for {self.limits}")
             offset += int(i) * stride
-        t = threading.current_thread()
+        t = _thread()
         t.kc_addresses.append(self.base + offset)
         t.kc_keys.append(self.keys[op])
 
@@ -130,10 +149,10 @@ class Module(_api.FakeCUDAModule):
 
     @property
     def shared(self):
-        return threading.current_thread()._manager.kc_shared
+        return _thread()._manager.kc_shared
 
     def _exchange(self, value, source_lane: int):
-        me = threading.current_thread()
+        me = _thread()
         self._slots[me.thread_id] = value
         me.syncthreads()
         got = self._slots[me.thread_id // WARP * WARP + source_lane]
@@ -151,12 +170,12 @@ class Module(_api.FakeCUDAModule):
 _stock_init = _kernel.BlockThread.__init__
 
 
-def _init_thread(self, f, manager, block, thread, debug):
+def _init_thread(self: _Lane, f, manager, block, thread, debug) -> None:
     _stock_init(self, f, manager, block, thread, debug)
-    self.kc_lines: list[int] = []
-    self.kc_starts: list[int] = []  # how many accesses had been logged when each line began
-    self.kc_addresses: list[int] = []
-    self.kc_keys: list[tuple] = []
+    self.kc_lines = []
+    self.kc_starts = []  # how many accesses had been logged when each line began
+    self.kc_addresses = []
+    self.kc_keys = []
     if Module.tracer is not None:
         manager.kc_threads.append(self)
 
@@ -167,7 +186,7 @@ class _Manager(_kernel.BlockManager):
     def run(self, grid_point, *args):
         tracer = Module.tracer
         self.kc_shared = _Shared(tracer)
-        self.kc_threads: list[_kernel.BlockThread] = []
+        self.kc_threads: list[_Lane] = []
         super().run(grid_point, *args)
         if tracer is not None:
             tracer._finish_block(sorted(self.kc_threads, key=lambda t: t.thread_id))
@@ -211,18 +230,18 @@ class Tracer:
 
     @staticmethod
     def _on_line(code, line):
-        t = threading.current_thread()
+        t = _thread()
         t.kc_lines.append(line)
         t.kc_starts.append(len(t.kc_addresses))
 
     # -- per-block analysis ------------------------------------------------------------------
 
-    def _finish_block(self, threads: list[_kernel.BlockThread]) -> None:
+    def _finish_block(self, threads: list[_Lane]) -> None:
         self.trace.blocks += 1
         for w in range(0, len(threads), WARP):
             self._finish_warp(threads[w : w + WARP])
 
-    def _finish_warp(self, lanes: list[_kernel.BlockThread]) -> None:
+    def _finish_warp(self, lanes: list[_Lane]) -> None:
         tr = self.trace
         tr.warps += 1
         head = lanes[0]
@@ -260,8 +279,8 @@ class Tracer:
             self._count(labels, np.array(rows, dtype=np.int64))
 
     @staticmethod
-    def _labels(t: _kernel.BlockThread) -> list[tuple]:
-        labels = []
+    def _labels(t: _Lane) -> list[tuple]:
+        labels: list[tuple] = []
         for line, start, end in zip(t.kc_lines, t.kc_starts, [*t.kc_starts[1:], len(t.kc_keys)], strict=True):
             labels.extend((line, k, *t.kc_keys[start + k]) for k in range(end - start))
         return labels

@@ -14,13 +14,15 @@ ARCH = "sm_75"
 SIM_SMS = 30  # SMs in GPGPU-Sim's SM75_RTX2060 config, used only to model a partly filled GPU
 
 
-def run(kernel: str, version: str, size: int | None = None) -> dict:
+def run(kernel: str, version: str, size: int | None = None, *, store: bool = True) -> dict:
     from ..ports import __name__ as ports  # importing this switches numba to its simulator
 
     launch = importlib.import_module(f"{ports}.{kernel}").VERSIONS[version]
     from warplens.trace import Tracer
 
-    problem = getattr(problems, kernel)(size or KERNELS[kernel].sim_size)
+    if size is not None:
+        KERNELS[kernel].check_size(size)
+    problem = getattr(problems, kernel)(size if size is not None else KERNELS[kernel].sim_size)
     tracer = Tracer(*launch.functions)
     with tracer:
         launch(problem, tracer.wrap)
@@ -29,7 +31,7 @@ def run(kernel: str, version: str, size: int | None = None) -> dict:
         raise AssertionError(f"{kernel}/{version}: traced port is wrong ({error:.2f}x tolerance)")
 
     t = tracer.trace
-    classes = {}
+    classes: dict[str, dict[str, int]] = {}
     for site in t.sites.values():
         c = classes.setdefault(f"{site.space} {site.op}", {"warp_instructions": 0, "requests": 0, "ideal": 0})
         for key in c:
@@ -38,9 +40,10 @@ def run(kernel: str, version: str, size: int | None = None) -> dict:
     shared = [c for name, c in classes.items() if name.startswith("shared")]
 
     warps_per_block = t.warps // t.blocks
-    launches = len(ptxas.load()[f"{kernel}/{version}"])
+    resources = ptxas.load()[f"{kernel}/{version}"]
+    launches = len(resources)
     occupancy = {}
-    for name, use in ptxas.load()[f"{kernel}/{version}"].items():
+    for name, use in resources.items():
         o = model.occupancy(ARCHES[ARCH], warps_per_block * 32, use["registers"], use["shared_bytes"])
         # With a small grid, the average busy SM holds fewer blocks than it has room for.
         grid = t.blocks // launches
@@ -67,6 +70,6 @@ def run(kernel: str, version: str, size: int | None = None) -> dict:
         "sites": [asdict(s) for s in sorted(t.sites.values(), key=lambda s: s.line)],
     }
     header = {"tag": "MODELED", "source": f"Warp Lens, {ARCH}", "size": problem.size}
-    if size is None:  # ad-hoc sizes are for exploration and are never stored
+    if store and size is None:  # ad-hoc sizes are for exploration and are never stored
         results.update_versions("lens", kernel, header, {version: record})
     return {**header, **record}

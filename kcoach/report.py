@@ -3,18 +3,20 @@
 import difflib
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
-from . import results, validate
+from . import evidence, results, storage, validate
 from .backends import ptxas, t4
 from .backends.lens import SIM_SMS
-from .catalog import KERNELS, RESULTS, ROOT, Kernel
+from .catalog import BUNDLED, KERNELS, RESULTS, ROOT, Kernel
+from .lessons import read_lesson
 
-# NVIDIA's published T4 figures: 40 SMs x 64 float32 lanes x 2 (FMA) x 1.59 GHz boost, and 320 GB/s of
+# T4 model assumptions (see docs/RESULTS.md): 40 SMs x 64 float32 lanes x 2 (FMA) x 1.59 GHz boost, and 320 GB/s of
 # GDDR6. Used for the roofline until the notebook has measured both ceilings.
 T4_SPEC = {
     "tag": "MODELED",
-    "source": "published T4 specifications",
+    "source": "T4 model at 1.59 GHz and 320 GB/s",
     "gflops": 40 * 64 * 2 * 1.59,
     "gbytes_per_s": 320.0,
 }
@@ -26,6 +28,35 @@ COMPULSORY_BYTES = {
     "sgemm": lambda n: 12.0 * n * n,
     "softmax": lambda n: 8.0 * n * 512,
 }
+
+
+INDEX = ROOT / "dashboard/index.html"
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    lens: dict[str, dict]
+    sim: dict[str, dict]
+    metal: dict[str, dict]
+    mac_roof: dict
+    t4: dict | None
+    registers: dict
+    agreement: dict
+
+    @classmethod
+    def load(cls) -> "Snapshot":
+        lens = results.ladder_set("lens")
+        sim = results.ladder_set("sim")
+        metal = results.ladder_set("metal")
+        roof = storage.read(RESULTS / "metal/ceilings.json")
+        evidence.header(roof, "MEASURED")
+        evidence.ceilings(roof)
+        if roof["source"] != metal["reduction"]["source"]:
+            raise ValueError("the Mac roofline and kernel measurements came from different devices")
+        return cls(lens, sim, metal, roof, t4.load(), ptxas.load(), validate.compare(lens, sim))
+
+    def gpu(self, name: str) -> dict | None:
+        return self.t4["kernels"][name] if self.t4 else None
 
 
 def busy_sms(record: dict) -> int:
@@ -40,20 +71,18 @@ def ceilings(data: dict) -> dict:
     }
 
 
-def roofline() -> dict:
-    roofs, points = [], []
-    mac = RESULTS / "metal/ceilings.json"
-    if mac.exists():
-        d = json.loads(mac.read_text())
-        roofs.append({"name": "Mac", "tag": d["tag"], "source": d["source"], **ceilings(d)})
-    t4_data = t4.load()
+def roofline(snapshot: Snapshot) -> dict:
+    mac = snapshot.mac_roof
+    points = []
+    roofs = [{"name": "Mac", "tag": mac["tag"], "source": mac["source"], **ceilings(mac)}]
+    t4_data = snapshot.t4
     roofs.append(
         {"name": "T4", "tag": "MEASURED", "source": t4_data["source"], **ceilings(t4_data["ceilings"])}
         if t4_data
         else {"name": "T4", **T4_SPEC}
     )
     for name, bytes_for in COMPULSORY_BYTES.items():
-        for machine, data in (("Mac", results.load("metal", name)), ("T4", t4.kernel(name))):
+        for machine, data in (("Mac", snapshot.metal[name]), ("T4", snapshot.gpu(name))):
             if not data:
                 continue
             for v in KERNELS[name].versions:
@@ -71,11 +100,11 @@ def roofline() -> dict:
     return {"roofs": roofs, "points": points}
 
 
-def dashboard_data() -> dict:
+def dashboard_data(snapshot: Snapshot) -> dict:
     kernels = []
     for k in KERNELS.values():
-        lens, sim, metal, t4k = (results.load("lens", k.name), results.load("sim", k.name),
-                                 results.load("metal", k.name), t4.kernel(k.name))  # fmt: skip
+        lens, sim = snapshot.lens[k.name], snapshot.sim[k.name]
+        metal, t4k = snapshot.metal[k.name], snapshot.gpu(k.name)
         versions = []
         for v in k.versions:
             entry: dict = {"name": v.name, "title": v.title, "doc": f"../docs/{k.name}/{v.name}.md"}
@@ -112,10 +141,12 @@ def dashboard_data() -> dict:
                 "versions": versions,
             }
         )
-    sources = {b: (results.load(b, "reduction") or {}).get("source") for b in ("lens", "sim", "metal")}
-    sources["t4"] = (t4.load() or {}).get("source")
-    agreement = json.loads(validate.PATH.read_text()) if validate.PATH.exists() else None
-    return {"kernels": kernels, "sources": sources, "agreement": agreement, "roofline": roofline()}
+    sources = {
+        **snapshot.agreement["sources"],
+        "metal": snapshot.mac_roof["source"],
+        "t4": snapshot.t4["source"] if snapshot.t4 else None,
+    }
+    return {"kernels": kernels, "sources": sources, "agreement": snapshot.agreement, "roofline": roofline(snapshot)}
 
 
 # -- generated parts of the docs -------------------------------------------------------------------
@@ -123,8 +154,8 @@ def dashboard_data() -> dict:
 
 def replace_block(text: str, name: str, body: str) -> str:
     pattern = re.compile(rf"(<!-- {name}:begin -->\n).*?(<!-- {name}:end -->)", re.S)
-    if not pattern.search(text):
-        raise ValueError(f"no {name} block")
+    if any(text.count(f"<!-- {name}:{edge} -->") != 1 for edge in ("begin", "end")) or not pattern.search(text):
+        raise ValueError(f"expected a single {name} block")
     return pattern.sub(lambda m: m[1] + body + m[2], text)
 
 
@@ -144,7 +175,7 @@ def pct(x: float | None) -> str:
     return "–" if x is None else f"{100 * x:.1f}%"
 
 
-def observed_table(kernel: Kernel, index: int) -> str:
+def observed_table(kernel: Kernel, index: int, snapshot: Snapshot) -> str:
     """This version beside the previous one, with a tag on every row."""
     shown = kernel.versions[max(0, index - 1) : index + 1]
     rows = []
@@ -156,8 +187,8 @@ def observed_table(kernel: Kernel, index: int) -> str:
             cells.append("not run" if r is None else get(r))
         rows.append(f"| {label} | {tag} | " + " | ".join(cells) + " |")
 
-    lens, sim = results.load("lens", kernel.name), results.load("sim", kernel.name)
-    metal, t4k = results.load("metal", kernel.name), t4.kernel(kernel.name)
+    lens, sim = snapshot.lens[kernel.name], snapshot.sim[kernel.name]
+    metal, t4k = snapshot.metal[kernel.name], snapshot.gpu(kernel.name)
     add("Global requests (32 B)", "MODELED", lens, lambda r: f"{r['global_requests']:,}")
     add("Bank-conflict passes", "MODELED", lens, lambda r: f"{r['bank_conflict_passes']:,}")
     add("SIMD efficiency", "MODELED", lens, lambda r: pct(r["simd_efficiency"]))
@@ -173,43 +204,37 @@ def observed_table(kernel: Kernel, index: int) -> str:
     add("Median time, Apple GPU", "MEASURED", metal, lambda r: f"{r['median_ms']:.3f} ms")
     add("Median time, T4", "MEASURED", t4k, lambda r: f"{r['median_ms']:.3f} ms")
 
-    regs = ptxas.load()
+    regs = snapshot.registers
     per_version = [regs[f"{kernel.name}/{v.name}"].values() for v in shown]
     used = [", ".join(f"{u['registers']} regs, {u['shared_bytes']:,} B" for u in uses) for uses in per_version]
     head = "| | Tag | " + " | ".join(f"`{v.name}`" for v in shown) + " |"
-    notes = []
-    if lens and sim:
-        notes.append(
-            f"MODELED by {lens['source']}; SIMULATED by {sim['source']}; both at {kernel.describe_size(sim['size'])}."
-        )
-    if metal:
-        size = kernel.describe_size(metal["size"])
-        notes.append(f"Apple GPU: {metal['source']} at {size}; only the naive and best versions are ported.")
-    notes.append("T4: " + (f"{t4.load()['source']} at {kernel.describe_size(t4k['size'])}." if t4k else "not run yet."))
-    notes.append("Registers and shared memory per kernel, from ptxas: " + " → ".join(used) + ".")
+    notes = [
+        f"MODELED by {lens['source']} and SIMULATED by {sim['source']} at {kernel.describe_size(sim['size'])}.",
+        f"{metal['source']} measurements cover the first and last steps at {kernel.describe_size(metal['size'])}.",
+        f"{snapshot.t4['source']} ran at {kernel.describe_size(t4k['size'])}." if snapshot.t4 and t4k else "No T4 run.",
+        "Register and shared-memory use from ptxas was " + " → ".join(used) + ".",
+    ]
     return "\n".join([head, "|---|---|" + "---|" * len(shown), *rows, "", " ".join(notes), ""])
 
 
-def update_docs() -> list[Path]:
-    touched = []
+def lessons(snapshot: Snapshot) -> dict[Path, str]:
+    rendered = {}
     for k in KERNELS.values():
         for i, v in enumerate(k.versions):
             path = ROOT / "docs" / k.name / f"{v.name}.md"
-            if path.exists():
-                text = replace_block(path.read_text(), "diff", version_diff(k, i))
-                path.write_text(replace_block(text, "results", observed_table(k, i)))
-                touched.append(path)
-    return touched
+            text = replace_block(path.read_text(encoding="utf-8"), "diff", version_diff(k, i))
+            rendered[path] = replace_block(text, "results", observed_table(k, i, snapshot))
+    return rendered
 
 
 def agreement_table(data: dict) -> str:
     """Docs/VALIDATION.md: how often each quantity agrees, then the disagreements."""
-    out = [f"MODELED by {data['sources']['lens']}. SIMULATED by {data['sources']['sim']}.", ""]
+    out = [f"Warp Lens ({data['sources']['lens']}) and {data['sources']['sim']} use the same problem sizes.", ""]
     out += [f"| Quantity | Agree within {data['threshold']:.0%} |", "|---|---|"]
     out += [f"| {k} | {a} of {n} |" for k, (a, n) in validate.summary(data).items()]
     out += [
         "",
-        "Every disagreement:",
+        "The table lists every disagreement outside that tolerance.",
         "",
         "| Version | Quantity | MODELED | SIMULATED | Cause |",
         "|---|---|---|---|---|",
@@ -223,19 +248,21 @@ def agreement_table(data: dict) -> str:
     return "\n".join([*out, ""])
 
 
-def final_tables() -> str:
-    """FINAL.md: one table per kernel, a tag over every column."""
+def final_tables(snapshot: Snapshot) -> str:
+    """RESULTS.md: one table per kernel, a tag over every column."""
     out = []
     for k in KERNELS.values():
-        lens, sim = results.load("lens", k.name), results.load("sim", k.name)
-        metal, t4k = results.load("metal", k.name), t4.kernel(k.name)
+        lens, sim = snapshot.lens[k.name], snapshot.sim[k.name]
+        metal, t4k = snapshot.metal[k.name], snapshot.gpu(k.name)
         out += [
             f"### {k.title}",
             "",
-            f"MODELED and SIMULATED at {k.describe_size(sim['size'])}; MEASURED at {k.describe_size(metal['size'])}.",
+            f"Warp Lens and GPGPU-Sim used {k.describe_size(sim['size'])}. "
+            f"The Mac used {k.describe_size(metal['size'])}."
+            + (f" The T4 used {k.describe_size(t4k['size'])}." if t4k else ""),
             "",
             "| Version | MODELED requests | MODELED conflict passes | SIMULATED cycles | SIMULATED occupancy "
-            "| MEASURED Apple M4 | MEASURED T4 |",
+            "| MEASURED Mac | MEASURED T4 |",
             "|---|---|---|---|---|---|---|",
         ]
         for v in k.versions:
@@ -250,41 +277,91 @@ def final_tables() -> str:
     return "\n".join(out)
 
 
-def headline() -> str:
-    """The README's opening table."""
-    metal_source = (results.load("metal", "reduction") or {}).get("source", "not run")
-    t4_source = (t4.load() or {}).get("source", "not run yet")
+def time_change(data: dict, kernel: Kernel) -> str:
+    """Always compare the endpoints, including regressions and ties."""
+    first, last = kernel.versions[0].name, kernel.versions[-1].name
+    a, b = (data["versions"][v]["median_ms"] for v in (first, last))
+    ratio = a / b
+    change = (b - a) / a
+    direction = "same median" if a == b else f"{abs(change):.1%} {'less' if b < a else 'more'} time"
+    return f"{a:.3f} → {b:.3f} ms ({ratio:.2f}×, {direction})"
+
+
+def headline(snapshot: Snapshot) -> str:
+    source = snapshot.mac_roof["source"]
     rows = [
-        f"| | Mac: {metal_source}<br>MEASURED, naive → best | T4: {t4_source}<br>MEASURED, naive → best |",
-        "|---|---|---|",
+        f"Median time on {source}, from the first version to the last. The ratio is first divided by last.",
+        "",
+        "| Kernel | Mac input | Measured on Mac |" + (" T4 input | Measured on T4 |" if snapshot.t4 else ""),
+        "|---|---|---|" + ("---|---|" if snapshot.t4 else ""),
     ]
     for k in KERNELS.values():
-        cells = []
-        for data in (results.load("metal", k.name), t4.kernel(k.name)):
-            first, last = k.versions[0].name, k.versions[-1].name
-            if data and {first, last} <= set(data["versions"]):
-                a, b = (data["versions"][v]["median_ms"] for v in (first, last))
-                cells.append(f"{a:.3f} → {b:.3f} ms ({a / b:.1f}×)")
-            else:
-                cells.append("not run")
-        size = k.describe_size((results.load("metal", k.name) or {"size": 0})["size"])
-        rows.append(f"| **{k.title}**, {size} | {cells[0]} | {cells[1]} |")
+        mac = snapshot.metal[k.name]
+        line = f"| **{k.title}** | {k.describe_size(mac['size'])} | {time_change(mac, k)} |"
+        gpu = snapshot.gpu(k.name)
+        if gpu:
+            line += f" {k.describe_size(gpu['size'])} | {time_change(gpu, k)} |"
+        rows.append(line)
+    if not snapshot.t4:
+        rows.extend(["", "No T4 hardware run is recorded. The dashed T4 roofline uses published specifications."])
     return "\n".join(rows) + "\n"
 
 
+def dashboard(snapshot: Snapshot, pages: dict[Path, str] | None = None) -> str:
+    folder = INDEX.parent
+    template = (folder / "template.html").read_text(encoding="utf-8")
+    for marker, assets in (
+        ("/*STYLE*/", ("style.css",)),
+        ("/*SCRIPT*/", ("diagrams.js", "analysis.js", "report.js")),
+    ):
+        if template.count(marker) != 1:
+            raise ValueError(f"expected a single marker for {marker}")
+        template = template.replace(marker, "\n".join((folder / asset).read_text(encoding="utf-8") for asset in assets))
+    content = dashboard_data(snapshot)
+    pages = pages if pages is not None else lessons(snapshot)
+    for kernel in content["kernels"]:
+        for step in kernel["versions"]:
+            path = ROOT / "docs" / kernel["name"] / f"{step['name']}.md"
+            step["lesson"] = read_lesson(pages[path])
+    data = json.dumps(content, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    # A source label can never close the script element.
+    payload = data.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
+    if template.count("/*DATA*/null") != 1:
+        raise ValueError("expected a single dashboard data marker")
+    return template.replace("/*DATA*/null", payload)
+
+
+def render() -> dict[Path, str]:
+    """Resolve and check every input before replacing the first output."""
+    snapshot = Snapshot.load()
+    output = lessons(snapshot)
+    output[validate.PATH] = storage.encode(snapshot.agreement)
+    for name, marker, body in (
+        ("docs/VALIDATION.md", "agreement", agreement_table(snapshot.agreement)),
+        ("README.md", "headline", headline(snapshot)),
+        ("docs/RESULTS.md", "tables", final_tables(snapshot)),
+    ):
+        page = ROOT / name
+        output[page] = replace_block(page.read_text(encoding="utf-8"), marker, body)
+    output[INDEX] = dashboard(snapshot, output)
+    return output
+
+
+def changed(files: dict[Path, str]) -> list[Path]:
+    return [p for p, text in files.items() if not p.exists() or p.read_bytes() != text.encode("utf-8")]
+
+
+def stale() -> list[str]:
+    return [str(path.relative_to(ROOT)) for path in changed(render())]
+
+
 def build() -> Path:
-    data = validate.build()
-    update_docs()
-    validation = ROOT / "docs/VALIDATION.md"
-    validation.write_text(replace_block(validation.read_text(), "agreement", agreement_table(data)))
-    readme = ROOT / "README.md"
-    if readme.exists():
-        readme.write_text(replace_block(readme.read_text(), "headline", headline()))
-    final = ROOT / "FINAL.md"
-    if final.exists():
-        final.write_text(replace_block(final.read_text(), "tables", final_tables()))
-    template = (ROOT / "dashboard/template.html").read_text()
-    payload = json.dumps(dashboard_data(), ensure_ascii=False).replace("</", "<\\/")
-    out = ROOT / "dashboard/index.html"
-    out.write_text(template.replace("/*DATA*/null", payload))
-    return out
+    if BUNDLED:
+        raise ValueError("rebuild generated files in a source checkout")
+    output = render()
+    paths = changed(output)
+    if any(path.is_symlink() for path in paths):
+        raise ValueError("refusing to replace a linked report file")
+    for path in paths:
+        storage.write(path, output[path])
+    return INDEX

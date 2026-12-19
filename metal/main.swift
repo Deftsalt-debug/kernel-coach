@@ -1,13 +1,13 @@
-// Runs the naive and best version of every kernel on the Apple GPU and prints one JSON line each.
+// Runs the first and last version of every kernel on the Apple GPU and prints one JSON line each.
 //
-//   kcoach-metal <shader-dir> [--size-scale 1|small] [kernel ...]
+//   kcoach-metal <shader-dir> [--small] [kernel ...]
 //
 // Time is MTLCommandBuffer.gpuEndTime - gpuStartTime: the GPU's own clock, with no CPU overhead.
 import Foundation
 import Metal
 
 func die(_ message: String) -> Never {
-    FileHandle.standardError.write((message + "\n").data(using: .utf8)!)
+    FileHandle.standardError.write(Data((message + "\n").utf8))
     exit(1)
 }
 
@@ -32,6 +32,9 @@ let shaderDir = URL(fileURLWithPath: arguments.removeFirst())
 let small = arguments.contains("--small")  // quick correctness pass, not for timing
 arguments.removeAll { $0 == "--small" }
 let selected = Set(arguments)
+let supported: Set<String> = ["ceilings", "reduction", "transpose", "sgemm", "softmax", "histogram"]
+let unknown = selected.subtracting(supported).sorted()
+guard unknown.isEmpty else { die("Unknown kernels: \(unknown.joined(separator: ", "))") }
 let warmup = small ? 1 : 5
 let reps = small ? 2 : 30
 
@@ -53,9 +56,18 @@ func pipeline(_ lib: MTLLibrary, _ name: String) -> MTLComputePipelineState {
 }
 
 func buffer<T>(_ values: [T]) -> MTLBuffer {
-    values.withUnsafeBytes { device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared)! }
+    values.withUnsafeBytes { bytes in
+        guard let source = bytes.baseAddress,
+              let result = device.makeBuffer(bytes: source, length: bytes.count, options: .storageModeShared)
+        else { die("Could not allocate \(bytes.count) input bytes") }
+        return result
+    }
 }
-func empty(_ bytes: Int) -> MTLBuffer { device.makeBuffer(length: bytes, options: .storageModeShared)! }
+func empty(_ bytes: Int) -> MTLBuffer {
+    guard let result = device.makeBuffer(length: bytes, options: .storageModeShared)
+    else { die("Could not allocate \(bytes) output bytes") }
+    return result
+}
 
 struct Dispatch {
     let pipeline: MTLComputePipelineState
@@ -68,9 +80,9 @@ struct Dispatch {
 
 /// Encode the dispatches into one command buffer, run it, and return GPU milliseconds.
 func run(_ work: [Dispatch]) -> Double {
-    let cb = queue.makeCommandBuffer()!
+    guard let cb = queue.makeCommandBuffer() else { die("Could not allocate a command buffer") }
     for d in work {  // one encoder each, so a later dispatch sees the earlier one's writes
-        let e = cb.makeComputeCommandEncoder()!
+        guard let e = cb.makeComputeCommandEncoder() else { die("Could not create a compute encoder") }
         e.setComputePipelineState(d.pipeline)
         for (i, b) in d.buffers.enumerated() { e.setBuffer(b, offset: 0, index: i) }
         if var c = d.constant { e.setBytes(&c, length: 4, index: d.buffers.count) }
@@ -81,7 +93,9 @@ func run(_ work: [Dispatch]) -> Double {
     cb.commit()
     cb.waitUntilCompleted()
     if let error = cb.error { die("GPU error: \(error)") }
-    return (cb.gpuEndTime - cb.gpuStartTime) * 1e3
+    let elapsed = (cb.gpuEndTime - cb.gpuStartTime) * 1e3
+    guard elapsed.isFinite, elapsed > 0 else { die("GPU timestamps unavailable") }
+    return elapsed
 }
 
 func median(_ v: [Double]) -> Double {
@@ -90,8 +104,10 @@ func median(_ v: [Double]) -> Double {
 }
 
 func emit(_ fields: [String: Any]) {
-    let data = try! JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys])
-    print(String(data: data, encoding: .utf8)!)
+    do {
+        let data = try JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys])
+        print(String(decoding: data, as: UTF8.self))
+    } catch { die("Invalid Metal result: \(error)") }
     fflush(stdout)
 }
 

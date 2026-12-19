@@ -12,3 +12,8 @@ _cuobjdump*
 *.ptx
 *.cubin
 *.fatbin
+.mypy_cache/
+dist/
+node_modules/
+test-results/
+playwright-report/

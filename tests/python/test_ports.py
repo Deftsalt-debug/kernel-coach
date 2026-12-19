@@ -23,3 +23,19 @@ def test_port_matches_reference(kernel, version, size):
     p = getattr(problems, kernel)(size)
     PORTS[kernel].VERSIONS[version](p, lambda name, array, vector=1: array)
     assert p.error_over_tolerance() <= 1.0
+
+
+def test_launch_restores_scheduler_after_an_error():
+    import sys
+
+    from kcoach.ports import Launch
+
+    previous = sys.getswitchinterval()
+
+    def fail(problem, wrap):
+        assert sys.getswitchinterval() == pytest.approx(5e-5, abs=1e-6)
+        raise ValueError("bad sample")
+
+    with pytest.raises(ValueError, match="bad sample"):
+        Launch(fail, ())(problems.reduction(1), lambda *args: None)
+    assert sys.getswitchinterval() == pytest.approx(previous, abs=1e-6)

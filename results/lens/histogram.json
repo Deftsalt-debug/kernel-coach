@@ -46,7 +46,7 @@
    },
    "sites": [
     {
-     "line": 17,
+     "line": 19,
      "space": "global",
      "op": "load",
      "array": "x",
@@ -57,7 +57,7 @@
      "ideal": 32768
     },
     {
-     "line": 17,
+     "line": 19,
      "space": "global",
      "op": "atomic",
      "array": "hist",
@@ -128,10 +128,10 @@
    },
    "sites": [
     {
-     "line": 24,
+     "line": 26,
      "space": "shared",
      "op": "store",
-     "array": "shared@22",
+     "array": "shared@24",
      "size": 4,
      "warp_instructions": 2048,
      "lanes": 65536,
@@ -139,7 +139,7 @@
      "ideal": 2048
     },
     {
-     "line": 30,
+     "line": 32,
      "space": "global",
      "op": "load",
      "array": "x",
@@ -150,10 +150,10 @@
      "ideal": 32768
     },
     {
-     "line": 30,
+     "line": 32,
      "space": "shared",
      "op": "atomic",
-     "array": "shared@22",
+     "array": "shared@24",
      "size": 4,
      "warp_instructions": 32768,
      "lanes": 1048576,
@@ -161,10 +161,10 @@
      "ideal": 32768
     },
     {
-     "line": 32,
+     "line": 34,
      "space": "shared",
      "op": "load",
-     "array": "shared@22",
+     "array": "shared@24",
      "size": 4,
      "warp_instructions": 2048,
      "lanes": 65536,
@@ -172,7 +172,7 @@
      "ideal": 2048
     },
     {
-     "line": 32,
+     "line": 34,
      "space": "global",
      "op": "atomic",
      "array": "hist",
@@ -243,10 +243,10 @@
    },
    "sites": [
     {
-     "line": 41,
+     "line": 43,
      "space": "shared",
      "op": "store",
-     "array": "shared@37",
+     "array": "shared@39",
      "size": 4,
      "warp_instructions": 16384,
      "lanes": 524288,
@@ -254,7 +254,7 @@
      "ideal": 16384
     },
     {
-     "line": 47,
+     "line": 49,
      "space": "global",
      "op": "load",
      "array": "x",
@@ -265,10 +265,10 @@
      "ideal": 32768
     },
     {
-     "line": 47,
+     "line": 49,
      "space": "shared",
      "op": "atomic",
-     "array": "shared@37",
+     "array": "shared@39",
      "size": 4,
      "warp_instructions": 32768,
      "lanes": 1048576,
@@ -276,10 +276,10 @@
      "ideal": 32768
     },
     {
-     "line": 51,
+     "line": 53,
      "space": "shared",
      "op": "load",
-     "array": "shared@37",
+     "array": "shared@39",
      "size": 4,
      "warp_instructions": 16384,
      "lanes": 524288,
@@ -287,7 +287,7 @@
      "ideal": 16384
     },
     {
-     "line": 52,
+     "line": 54,
      "space": "global",
      "op": "atomic",
      "array": "hist",

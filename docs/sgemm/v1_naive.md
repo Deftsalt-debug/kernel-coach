@@ -72,5 +72,5 @@ Warp Lens predicts 8.9 million requests, and GPGPU-Sim confirms the rate of 8.5 
 | Median time, Apple GPU | MEASURED | 11.213 ms |
 | Median time, T4 | MEASURED | not run |
 
-MODELED by Warp Lens, sm_75; SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060; both at 256 × 256 matrices. Apple GPU: Apple M4 (10-core GPU, macOS 27.3) at 1024 × 1024 matrices; only the naive and best versions are ported. T4: not run yet. Registers and shared memory per kernel, from ptxas: 52 regs, 0 B.
+MODELED by Warp Lens, sm_75 and SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060 at 256 × 256 matrices. Apple M4 (10-core GPU, macOS 27.3) measurements cover the first and last steps at 1024 × 1024 matrices. No T4 run. Register and shared-memory use from ptxas was 52 regs, 0 B.
 <!-- results:end -->

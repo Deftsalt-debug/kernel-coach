@@ -79,5 +79,5 @@ Requests past the L1 fall 4.5×, from 1,179,648 to 262,144, and cycles fall 2.5�
 | Median time, Apple GPU | MEASURED | 1.459 ms | not run |
 | Median time, T4 | MEASURED | not run | not run |
 
-MODELED by Warp Lens, sm_75; SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060; both at 1024 × 1024 floats. Apple GPU: Apple M4 (10-core GPU, macOS 27.3) at 4096 × 4096 floats; only the naive and best versions are ported. T4: not run yet. Registers and shared memory per kernel, from ptxas: 8 regs, 0 B → 13 regs, 4,096 B.
+MODELED by Warp Lens, sm_75 and SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060 at 1024 × 1024 floats. Apple M4 (10-core GPU, macOS 27.3) measurements cover the first and last steps at 4096 × 4096 floats. No T4 run. Register and shared-memory use from ptxas was 8 regs, 0 B → 13 regs, 4,096 B.
 <!-- results:end -->
