@@ -10,6 +10,7 @@ from . import evidence, results, storage, validate
 from .backends import ptxas, t4
 from .backends.lens import SIM_SMS
 from .catalog import BUNDLED, KERNELS, RESULTS, ROOT, Kernel
+from .lessons import read_lesson
 
 # T4 model assumptions (see docs/RESULTS.md): 40 SMs x 64 float32 lanes x 2 (FMA) x 1.59 GHz boost, and 320 GB/s of
 # GDDR6. Used for the roofline until the notebook has measured both ceilings.
@@ -306,7 +307,7 @@ def headline(snapshot: Snapshot) -> str:
     return "\n".join(rows) + "\n"
 
 
-def dashboard(snapshot: Snapshot) -> str:
+def dashboard(snapshot: Snapshot, pages: dict[Path, str] | None = None) -> str:
     folder = INDEX.parent
     template = (folder / "template.html").read_text(encoding="utf-8")
     for marker, assets in (
@@ -316,7 +317,13 @@ def dashboard(snapshot: Snapshot) -> str:
         if template.count(marker) != 1:
             raise ValueError(f"expected a single marker for {marker}")
         template = template.replace(marker, "\n".join((folder / asset).read_text(encoding="utf-8") for asset in assets))
-    data = json.dumps(dashboard_data(snapshot), ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    content = dashboard_data(snapshot)
+    pages = pages if pages is not None else lessons(snapshot)
+    for kernel in content["kernels"]:
+        for step in kernel["versions"]:
+            path = ROOT / "docs" / kernel["name"] / f"{step['name']}.md"
+            step["lesson"] = read_lesson(pages[path])
+    data = json.dumps(content, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     # A source label can never close the script element.
     payload = data.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
     if template.count("/*DATA*/null") != 1:
@@ -336,7 +343,7 @@ def render() -> dict[Path, str]:
     ):
         page = ROOT / name
         output[page] = replace_block(page.read_text(encoding="utf-8"), marker, body)
-    output[INDEX] = dashboard(snapshot)
+    output[INDEX] = dashboard(snapshot, output)
     return output
 
 

@@ -83,7 +83,7 @@ Global loads don't change, since every element is still read once. Everything el
 
 Cycles fall from 45,560 to 27,564 (1.65×) and warp instructions from 1.99 million to 280 thousand (7×). IPC drops from 1,178 to 262, and that's a good sign: the kernel now spends its time waiting for data, not issuing bookkeeping.
 
-On the Apple GPU the gap between naive and best is much smaller than the simulator suggests. [docs/METAL.md](../METAL.md) discusses why.
+On the Apple GPU the gap between the first and last versions is much smaller than the simulator suggests. [docs/METAL.md](../METAL.md) discusses why.
 
 <!-- results:begin -->
 | | Tag | `v4_warp_shuffle` | `v5_multi_element` |

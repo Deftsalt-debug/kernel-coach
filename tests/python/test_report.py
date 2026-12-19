@@ -129,3 +129,20 @@ def test_stale_files_and_bad_markers_are_detected_without_writes(tmp_path, monke
     for bad in ("", block * 2, block.split("\n")[0]):
         with pytest.raises(ValueError, match="single view block"):
             report.replace_block(bad, "view", "updated")
+
+
+def test_all_exercises_are_derived_from_the_current_markdown():
+    from kcoach.lessons import read_lesson
+
+    pages = report.lessons(report.Snapshot.load())
+    assert len(pages) == 20
+    for text in pages.values():
+        reader = read_lesson(text)
+        assert reader["question"] in text
+        assert reader["answer"] in text
+        assert reader["code"] in text
+        assert "<!-- results:" not in reader["outcome"]
+        with pytest.raises(ValueError, match="lesson"):
+            read_lesson(text.replace("## The idea", "## Unknown"))
+        with pytest.raises(ValueError, match="missing code or answer"):
+            read_lesson(text.replace("</details>", ""))

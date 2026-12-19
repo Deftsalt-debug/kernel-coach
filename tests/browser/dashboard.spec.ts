@@ -147,7 +147,7 @@ test('model checks preserve every comparison and each explanation after filterin
     .flat()
     .filter((row) => !row.agrees);
   await expect(page.locator('.checks-body li')).toHaveCount(expected.length);
-  await page.locator('summary').last().focus();
+  await page.locator('#checks summary').last().focus();
   await page.keyboard.press('Space');
   await expect(page.locator('details[open]')).toHaveCount(1);
   await bounds(page);
@@ -211,9 +211,13 @@ test('scan all views, the dialog and expanded explanations for accessibility iss
   await page.getByRole('button', { name: 'Data sources' }).click();
   await inspect('source dialog');
   await page.keyboard.press('Escape');
+  await page.locator('#study').click();
+  await page.locator('#reader .exercise summary').click();
+  await inspect('lesson with answer');
+  await page.keyboard.press('Escape');
   for (const id of ['reduction', 'transpose', 'sgemm', 'softmax', 'histogram', 'agreement', 'roof']) {
     await page.goto(pageURL + '#' + id);
-    if (id === 'agreement') await page.locator('summary').last().click();
+    if (id === 'agreement') await page.locator('#checks summary').last().click();
     await inspect(id);
   }
 });
@@ -227,5 +231,32 @@ test('reading the page never needs an external request, even with an unknown fra
   for (const href of await page.evaluate(() => Array.from(document.links, (a) => a.href))) {
     expect(href.startsWith('file:')).toBe(true);
     expect(existsSync(fileURLToPath(href))).toBe(true);
+  }
+});
+
+test('read all twenty lessons offline and reveal answers without losing the selected step', async ({
+  report: page,
+}) => {
+  const data = await snapshot(page);
+  for (const k of data.kernels) {
+    await page.goto(pageURL + '#' + k.name);
+    for (const [i, item] of k.versions.entries()) {
+      await page.locator('button.step').nth(i).click();
+      const open = page.getByRole('button', { name: 'Read the lesson' });
+      await open.click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByRole('heading', { level: 2 })).toHaveText(item.title);
+      await expect(dialog.locator('.exercise p').first()).toBeVisible();
+      const answer = dialog.locator('.exercise details p').first();
+      await expect(answer).toBeHidden();
+      await dialog.getByText('Answer', { exact: true }).click();
+      await expect(answer).toBeVisible();
+      await dialog.locator('.code-block summary').click();
+      await expect(dialog.locator('pre')).toHaveText(item.lesson.code);
+      expect(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth)).toBe(0);
+      await page.keyboard.press('Escape');
+      await expect(open).toBeFocused();
+      await expect(page.locator('#step-name')).toHaveText(item.title);
+    }
   }
 });

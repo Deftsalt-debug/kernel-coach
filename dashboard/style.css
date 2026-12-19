@@ -1365,3 +1365,94 @@ details[open] summary::after {
     font-size: 12px;
   }
 }
+
+/* The reader keeps the exercise solution and code closed until the reader asks for them. */
+.lesson-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px 20px;
+  flex-wrap: wrap;
+}
+.lesson-actions a {
+  font-size: 13px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+#reader {
+  width: min(700px, 96vw);
+  max-height: 91dvh;
+  overscroll-behavior: contain;
+  padding-top: 0;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+#reader form {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 3;
+  padding: 8px 0;
+  margin-bottom: 19px;
+  border-bottom: 1px solid var(--hair);
+}
+#reader-position {
+  color: var(--green);
+}
+#reader h2 {
+  margin-bottom: 14px;
+}
+#reader h3 {
+  font-size: 21px;
+}
+#reader p {
+  font-size: 16px;
+  color: var(--ink);
+  line-height: 1.6;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+#reader details {
+  margin-top: 16px;
+}
+#reader summary {
+  display: flex;
+  padding: 10px 30px 10px 0;
+  min-height: 48px;
+  align-items: center;
+  font-weight: 650;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--green);
+}
+#reader summary::after {
+  top: 7px;
+}
+#reader .exercise {
+  padding: 17px 20px 6px;
+  margin-top: 20px;
+  background: var(--panel);
+  border-left: 3px solid var(--green);
+}
+.exercise h3 {
+  margin-top: 0;
+}
+#reader pre {
+  font: 13px/1.55 var(--mono);
+  background: var(--panel);
+  padding: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+#reader code {
+  font-family: var(--mono);
+}
+#reader p code {
+  background: var(--panel);
+  font-size: 0.9em;
+}
+#reader .code-block {
+  border-bottom: 1px solid var(--hair);
+}

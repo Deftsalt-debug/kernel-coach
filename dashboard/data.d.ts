@@ -9,6 +9,15 @@ export interface Step {
   name: string;
   title: string;
   doc: string;
+  lesson: {
+    start: string;
+    idea: string;
+    question: string;
+    answer: string;
+    code: string;
+    prediction: string;
+    outcome: string;
+  };
   mac?: Timing;
   t4?: Timing;
   lens: { requests: number; conflicts: number; simd: number; occupancy: number };

@@ -265,7 +265,8 @@ function showStep() {
   panel.innerHTML = `<div class="detail-title">
     <div class="eyebrow">Step ${stepNumber(stepIndex)} / ${kernel.versions.length}</div>
     <h3 id="step-name">${escapeText(step.title)}</h3>
-    <a class="lesson" href="${escapeText(step.doc)}">Read the lesson <span aria-hidden="true">↗</span></a>
+    <div class="lesson-actions"><button class="lesson" id="study" aria-haspopup="dialog">Read the lesson →</button>
+    <a href="${escapeText(step.doc)}">Markdown ↗</a></div>
     </div>
     <h4>${tag('Measured')}</h4>
     <dl>${timing('Mac median', step.mac, 'No Metal port')}${timing('T4 median', step.t4, 'Not run')}</dl>
@@ -274,6 +275,7 @@ function showStep() {
     <h4>${tag('Modeled')}</h4>
     <dl>${extra.slice(8).join('')}</dl>
     <button class="back" id="back">↑ Back to steps</button>`;
+  element('study').onclick = openLesson;
   element('back').onclick = () => {
     const selected = main.querySelector(`button[data-step="${stepIndex}"]`);
     if (selected instanceof HTMLButtonElement) {
@@ -360,4 +362,50 @@ window.addEventListener('hashchange', () => {
   renderPage();
   main.focus({ preventScroll: true });
   window.scrollTo({ top: 0, behavior: 'instant' });
+});
+
+// Lessons contain paragraphs, inline code, emphasis and a few local Markdown references.
+// Escape first. Only markup written here reaches the DOM.
+/** @param {string} text */
+function prose(text) {
+  return text
+    .split(/\n\s*\n/)
+    .map((paragraph) => {
+      const plain = escapeText(paragraph).replace(/\[([^\]]+)\]\(\.\.\/[A-Z]+\.md\)/g, '$1');
+      const rich = plain.replace(/`([^`\n]+)`|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g, (_, code, strong, em) =>
+        code ? `<code>${code}</code>` : strong ? `<strong>${strong}</strong>` : `<em>${em}</em>`,
+      );
+      return `<p>${rich}</p>`;
+    })
+    .join('');
+}
+
+function openLesson() {
+  const reader = element('reader');
+  if (!(reader instanceof HTMLDialogElement)) return;
+  const step = kernel.versions[stepIndex],
+    lesson = step.lesson;
+  element('reader-position').textContent =
+    `${kernel.title} · Step ${stepNumber(stepIndex)} / ${kernel.versions.length}`;
+  element('reader-body').innerHTML = `<h2 id="reader-title">${escapeText(step.title)}</h2>
+    ${prose(lesson.start)}
+    <h3>The idea</h3>${prose(lesson.idea)}
+    <div class="exercise">
+      <h3>Predict before you run</h3>${prose(lesson.question)}
+      <details><summary>Answer</summary>${prose(lesson.answer)}</details>
+    </div>
+    <details class="code-block"><summary>${stepIndex ? 'Compare the code' : 'CUDA source'}</summary>
+      <pre><code>${escapeText(lesson.code)}</code></pre>
+    </details>
+    <h3>What to expect</h3>${prose(lesson.prediction)}
+    <h3>What happened</h3>${prose(lesson.outcome)}
+    <a href="${escapeText(step.doc)}">Full lesson with result tables ↗</a>`;
+  reader.showModal();
+  reader.scrollTop = 0;
+}
+
+window.addEventListener('hashchange', () => {
+  document.querySelectorAll('dialog[open]').forEach((dialog) => {
+    if (dialog instanceof HTMLDialogElement) dialog.close();
+  });
 });
