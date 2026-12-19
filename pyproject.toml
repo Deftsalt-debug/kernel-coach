@@ -27,7 +27,18 @@ requires = ["hatchling==1.27.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["kcoach", "warplens"]
+only-include = ["kcoach", "warplens", "results", "docs", "kernels", "dashboard", "metal/shaders"]
+
+[tool.hatch.build.targets.wheel.sources]
+"results" = "kcoach/snapshot/results"
+"docs" = "kcoach/snapshot/docs"
+"kernels" = "kcoach/snapshot/kernels"
+"dashboard" = "kcoach/snapshot/dashboard"
+"metal" = "kcoach/snapshot/metal"
+
+[tool.hatch.build.targets.wheel.force-include]
+"README.md" = "kcoach/snapshot/README.md"
+"cloud/kaggle_t4.ipynb" = "kcoach/snapshot/cloud/kaggle_t4.ipynb"
 
 [tool.pytest.ini_options]
 testpaths = ["tests/python"]
@@ -45,7 +56,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # the docs use × and – on purpose
 
 [tool.mypy]
 python_version = "3.12"
-files = ["kcoach", "warplens", "cloud", "tests/python", "tests/cpp/translate.py"]
+files = ["kcoach", "warplens", "cloud", "tests/python", "tests/cpp/translate.py", "scripts"]
 check_untyped_defs = true
 explicit_package_bases = true
 warn_redundant_casts = true
