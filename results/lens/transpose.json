@@ -1,0 +1,271 @@
+{
+ "tag": "MODELED",
+ "source": "Warp Lens, sm_75",
+ "size": 1024,
+ "versions": {
+  "v1_naive": {
+   "correct": true,
+   "error_over_tolerance": 0.0,
+   "blocks": 1024,
+   "warps": 32768,
+   "global_requests": 1179648,
+   "global_ideal_requests": 262144,
+   "global_bytes": 37748736,
+   "bank_conflict_passes": 0,
+   "simd_efficiency": 1.0,
+   "divergent_warps": 0,
+   "occupancy": {
+    "transpose": {
+     "blocks_per_sm": 1,
+     "warps_per_sm": 32,
+     "fraction": 1.0,
+     "limits": {
+      "warps": 1,
+      "blocks": 16,
+      "registers": 8
+     },
+     "limited_by": [
+      "warps"
+     ],
+     "registers": 8,
+     "shared_bytes": 0,
+     "grid_limited_fraction": 1.0
+    }
+   },
+   "classes": {
+    "global load": {
+     "warp_instructions": 32768,
+     "requests": 131072,
+     "ideal": 131072
+    },
+    "global store": {
+     "warp_instructions": 32768,
+     "requests": 1048576,
+     "ideal": 131072
+    }
+   },
+   "sites": [
+    {
+     "line": 11,
+     "space": "global",
+     "op": "load",
+     "array": "in",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 131072,
+     "ideal": 131072
+    },
+    {
+     "line": 11,
+     "space": "global",
+     "op": "store",
+     "array": "out",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 1048576,
+     "ideal": 131072
+    }
+   ]
+  },
+  "v2_shared_tile": {
+   "correct": true,
+   "error_over_tolerance": 0.0,
+   "blocks": 1024,
+   "warps": 32768,
+   "global_requests": 262144,
+   "global_ideal_requests": 262144,
+   "global_bytes": 8388608,
+   "bank_conflict_passes": 1015808,
+   "simd_efficiency": 1.0,
+   "divergent_warps": 0,
+   "occupancy": {
+    "transpose": {
+     "blocks_per_sm": 1,
+     "warps_per_sm": 32,
+     "fraction": 1.0,
+     "limits": {
+      "warps": 1,
+      "blocks": 16,
+      "registers": 4,
+      "shared memory": 16
+     },
+     "limited_by": [
+      "warps"
+     ],
+     "registers": 13,
+     "shared_bytes": 4096,
+     "grid_limited_fraction": 1.0
+    }
+   },
+   "classes": {
+    "global load": {
+     "warp_instructions": 32768,
+     "requests": 131072,
+     "ideal": 131072
+    },
+    "global store": {
+     "warp_instructions": 32768,
+     "requests": 131072,
+     "ideal": 131072
+    },
+    "shared load": {
+     "warp_instructions": 32768,
+     "requests": 1048576,
+     "ideal": 32768
+    },
+    "shared store": {
+     "warp_instructions": 32768,
+     "requests": 32768,
+     "ideal": 32768
+    }
+   },
+   "sites": [
+    {
+     "line": 18,
+     "space": "global",
+     "op": "load",
+     "array": "in",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 131072,
+     "ideal": 131072
+    },
+    {
+     "line": 18,
+     "space": "shared",
+     "op": "store",
+     "array": "shared@16",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 20,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@16",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 1048576,
+     "ideal": 32768
+    },
+    {
+     "line": 20,
+     "space": "global",
+     "op": "store",
+     "array": "out",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 131072,
+     "ideal": 131072
+    }
+   ]
+  },
+  "v3_padded_tile": {
+   "correct": true,
+   "error_over_tolerance": 0.0,
+   "blocks": 1024,
+   "warps": 32768,
+   "global_requests": 262144,
+   "global_ideal_requests": 262144,
+   "global_bytes": 8388608,
+   "bank_conflict_passes": 0,
+   "simd_efficiency": 1.0,
+   "divergent_warps": 0,
+   "occupancy": {
+    "transpose": {
+     "blocks_per_sm": 1,
+     "warps_per_sm": 32,
+     "fraction": 1.0,
+     "limits": {
+      "warps": 1,
+      "blocks": 16,
+      "registers": 4,
+      "shared memory": 15
+     },
+     "limited_by": [
+      "warps"
+     ],
+     "registers": 13,
+     "shared_bytes": 4224,
+     "grid_limited_fraction": 1.0
+    }
+   },
+   "classes": {
+    "global load": {
+     "warp_instructions": 32768,
+     "requests": 131072,
+     "ideal": 131072
+    },
+    "global store": {
+     "warp_instructions": 32768,
+     "requests": 131072,
+     "ideal": 131072
+    },
+    "shared load": {
+     "warp_instructions": 32768,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    "shared store": {
+     "warp_instructions": 32768,
+     "requests": 32768,
+     "ideal": 32768
+    }
+   },
+   "sites": [
+    {
+     "line": 27,
+     "space": "global",
+     "op": "load",
+     "array": "in",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 131072,
+     "ideal": 131072
+    },
+    {
+     "line": 27,
+     "space": "shared",
+     "op": "store",
+     "array": "shared@25",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 29,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@25",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 29,
+     "space": "global",
+     "op": "store",
+     "array": "out",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 131072,
+     "ideal": 131072
+    }
+   ]
+  }
+ }
+}

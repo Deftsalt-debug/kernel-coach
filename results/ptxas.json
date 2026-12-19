@@ -1,0 +1,133 @@
+{
+ "source": "ptxas, CUDA 11.8, -arch=sm_75 -O3 (compile-time inputs to MODELED occupancy)",
+ "versions": {
+  "reduction/v1_naive_atomic": {
+   "reduce": {
+    "registers": 6,
+    "shared_bytes": 0
+   }
+  },
+  "reduction/v2_shared_tree": {
+   "reduce": {
+    "registers": 12,
+    "shared_bytes": 1024
+   }
+  },
+  "reduction/v3_sequential_addressing": {
+   "reduce": {
+    "registers": 10,
+    "shared_bytes": 1024
+   }
+  },
+  "reduction/v4_warp_shuffle": {
+   "reduce": {
+    "registers": 14,
+    "shared_bytes": 32
+   }
+  },
+  "reduction/v5_multi_element": {
+   "reduce": {
+    "registers": 22,
+    "shared_bytes": 32
+   }
+  },
+  "transpose/v1_naive": {
+   "transpose": {
+    "registers": 8,
+    "shared_bytes": 0
+   }
+  },
+  "transpose/v2_shared_tile": {
+   "transpose": {
+    "registers": 13,
+    "shared_bytes": 4096
+   }
+  },
+  "transpose/v3_padded_tile": {
+   "transpose": {
+    "registers": 13,
+    "shared_bytes": 4224
+   }
+  },
+  "sgemm/v1_naive": {
+   "sgemm": {
+    "registers": 52,
+    "shared_bytes": 0
+   }
+  },
+  "sgemm/v2_coalesced": {
+   "sgemm": {
+    "registers": 52,
+    "shared_bytes": 0
+   }
+  },
+  "sgemm/v3_shared_tiling": {
+   "sgemm": {
+    "registers": 60,
+    "shared_bytes": 2048
+   }
+  },
+  "sgemm/v4_register_1d": {
+   "sgemm": {
+    "registers": 64,
+    "shared_bytes": 5120
+   }
+  },
+  "sgemm/v5_register_2d": {
+   "sgemm": {
+    "registers": 64,
+    "shared_bytes": 8192
+   }
+  },
+  "sgemm/v6_float4": {
+   "sgemm": {
+    "registers": 64,
+    "shared_bytes": 8192
+   }
+  },
+  "softmax/v1_three_pass": {
+   "row_scale": {
+    "registers": 20,
+    "shared_bytes": 0
+   },
+   "row_sum": {
+    "registers": 22,
+    "shared_bytes": 1024
+   },
+   "row_max": {
+    "registers": 38,
+    "shared_bytes": 1024
+   }
+  },
+  "softmax/v2_online_fused": {
+   "softmax": {
+    "registers": 29,
+    "shared_bytes": 2048
+   }
+  },
+  "softmax/v3_warp_per_row": {
+   "softmax": {
+    "registers": 36,
+    "shared_bytes": 0
+   }
+  },
+  "histogram/v1_global_atomics": {
+   "histogram": {
+    "registers": 17,
+    "shared_bytes": 0
+   }
+  },
+  "histogram/v2_shared_private": {
+   "histogram": {
+    "registers": 17,
+    "shared_bytes": 1024
+   }
+  },
+  "histogram/v3_per_warp": {
+   "histogram": {
+    "registers": 19,
+    "shared_bytes": 8192
+   }
+  }
+ }
+}

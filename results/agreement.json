@@ -1,0 +1,2050 @@
+{
+ "tags": {
+  "lens": "MODELED",
+  "sim": "SIMULATED"
+ },
+ "sources": {
+  "lens": "Warp Lens, sm_75",
+  "sim": "GPGPU-Sim c3eeb6d19016, config SM75_RTX2060"
+ },
+ "threshold": 0.02,
+ "causes": {
+  "atomic-serialisation": "Warp Lens makes lanes that update the same shared word take turns. GPGPU-Sim counts distinct words per bank, as it does for loads, so same-bin collisions are free.",
+  "wide-access": "A float4 access by a full warp needs several passes even when the banks are evenly loaded. Warp Lens only calls the passes beyond that minimum conflicts. GPGPU-Sim counts every pass after the first.",
+  "no-cache-model": "Warp Lens counts requests as they leave the warp. GPGPU-Sim also has an L1 that absorbs repeated reads, so fewer requests travel on to the L2.",
+  "line-weighting": "Warp Lens weighs each source line once. GPGPU-Sim weighs each PTX instruction, and the lines guarded by an `if` compile to several of them.",
+  "slot-turnover": "Warp Lens assumes every slot that can be filled is filled. In GPGPU-Sim a warp that finishes early leaves its slot empty until its whole block is done, and the last blocks leave SMs partly empty."
+ },
+ "kernels": {
+  "reduction": {
+   "v1_naive_atomic": [
+    {
+     "metric": "global atomic: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global atomic: requests per instruction",
+     "unit": "requests",
+     "lens": 32.0,
+     "sim": 32.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 0,
+     "sim": 0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 1179648,
+     "sim": 1179648,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.8336530000000001,
+     "difference": 0.1663,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ],
+   "v2_shared_tree": [
+    {
+     "metric": "global atomic: warp instructions",
+     "unit": "count",
+     "lens": 4096,
+     "sim": 4096,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global atomic: requests per instruction",
+     "unit": "requests",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: warp instructions",
+     "unit": "count",
+     "lens": 102400,
+     "sim": 102400,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: passes per instruction",
+     "unit": "passes",
+     "lens": 3.8,
+     "sim": 3.8,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: warp instructions",
+     "unit": "count",
+     "lens": 81920,
+     "sim": 81920,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: passes per instruction",
+     "unit": "passes",
+     "lens": 2.75,
+     "sim": 2.75,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 430080,
+     "sim": 430080,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 135168,
+     "sim": 135168,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 0.987146529562982,
+     "sim": 0.9377155172413794,
+     "difference": 0.0501,
+     "agrees": false,
+     "cause": "line-weighting"
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.8061029999999999,
+     "difference": 0.1939,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ],
+   "v3_sequential_addressing": [
+    {
+     "metric": "global atomic: warp instructions",
+     "unit": "count",
+     "lens": 4096,
+     "sim": 4096,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global atomic: requests per instruction",
+     "unit": "requests",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: warp instructions",
+     "unit": "count",
+     "lens": 102400,
+     "sim": 102400,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: warp instructions",
+     "unit": "count",
+     "lens": 81920,
+     "sim": 81920,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 0,
+     "sim": 0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 135168,
+     "sim": 135168,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 0.9846153846153847,
+     "sim": 0.9536952554744526,
+     "difference": 0.0314,
+     "agrees": false,
+     "cause": "line-weighting"
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.7891379999999999,
+     "difference": 0.2109,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ],
+   "v4_warp_shuffle": [
+    {
+     "metric": "global atomic: warp instructions",
+     "unit": "count",
+     "lens": 4096,
+     "sim": 4096,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global atomic: requests per instruction",
+     "unit": "requests",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: warp instructions",
+     "unit": "count",
+     "lens": 4096,
+     "sim": 4096,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 0,
+     "sim": 0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 135168,
+     "sim": 135168,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 0.9632120253164557,
+     "sim": 0.8622685185185185,
+     "difference": 0.1048,
+     "agrees": false,
+     "cause": "line-weighting"
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.6738729999999999,
+     "difference": 0.3261,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ],
+   "v5_multi_element": [
+    {
+     "metric": "global atomic: warp instructions",
+     "unit": "count",
+     "lens": 256,
+     "sim": 256,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global atomic: requests per instruction",
+     "unit": "requests",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: warp instructions",
+     "unit": "count",
+     "lens": 256,
+     "sim": 256,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: warp instructions",
+     "unit": "count",
+     "lens": 2048,
+     "sim": 2048,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 0,
+     "sim": 0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 131328,
+     "sim": 131328,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 0.9886029411764706,
+     "sim": 0.9246457952468007,
+     "difference": 0.0647,
+     "agrees": false,
+     "cause": "line-weighting"
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.8347060000000001,
+     "difference": 0.1653,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ]
+  },
+  "transpose": {
+   "v1_naive": [
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: requests per instruction",
+     "unit": "requests",
+     "lens": 32.0,
+     "sim": 32.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 0,
+     "sim": 0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 1179648,
+     "sim": 1179648,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.645752,
+     "difference": 0.3542,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ],
+   "v2_shared_tile": [
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: passes per instruction",
+     "unit": "passes",
+     "lens": 32.0,
+     "sim": 32.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 1015808,
+     "sim": 1015808,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 262144,
+     "sim": 262144,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.9499850000000001,
+     "difference": 0.05,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ],
+   "v3_padded_tile": [
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 0,
+     "sim": 0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 262144,
+     "sim": 262144,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.923319,
+     "difference": 0.0767,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ]
+  },
+  "sgemm": {
+   "v1_naive": [
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 1048576,
+     "sim": 1048576,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 8.5,
+     "sim": 8.5,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: warp instructions",
+     "unit": "count",
+     "lens": 2048,
+     "sim": 2048,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: requests per instruction",
+     "unit": "requests",
+     "lens": 16.0,
+     "sim": 16.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 0,
+     "sim": 0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 8945664,
+     "sim": 266624,
+     "difference": 0.9702,
+     "agrees": false,
+     "cause": "no-cache-model"
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.962965,
+     "difference": 0.037,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ],
+   "v2_coalesced": [
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 1048576,
+     "sim": 1048576,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 2.0,
+     "sim": 2.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: warp instructions",
+     "unit": "count",
+     "lens": 2048,
+     "sim": 2048,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 0,
+     "sim": 0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 2105344,
+     "sim": 240640,
+     "difference": 0.8857,
+     "agrees": false,
+     "cause": "no-cache-model"
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.9550960000000001,
+     "difference": 0.0449,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ],
+   "v3_shared_tiling": [
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 65536,
+     "sim": 65536,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: warp instructions",
+     "unit": "count",
+     "lens": 2048,
+     "sim": 2048,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: warp instructions",
+     "unit": "count",
+     "lens": 1048576,
+     "sim": 1048576,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: warp instructions",
+     "unit": "count",
+     "lens": 65536,
+     "sim": 65536,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 0,
+     "sim": 0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 270336,
+     "sim": 227776,
+     "difference": 0.1574,
+     "agrees": false,
+     "cause": "no-cache-model"
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.979384,
+     "difference": 0.0206,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ],
+   "v4_register_1d": [
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 40960,
+     "sim": 40960,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: warp instructions",
+     "unit": "count",
+     "lens": 2048,
+     "sim": 2048,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: warp instructions",
+     "unit": "count",
+     "lens": 655360,
+     "sim": 655360,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: warp instructions",
+     "unit": "count",
+     "lens": 40960,
+     "sim": 40960,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 0,
+     "sim": 0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 172032,
+     "sim": 172032,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 0.5333333333333333,
+     "sim": 0.534176,
+     "difference": -0.0016,
+     "agrees": true,
+     "cause": null
+    }
+   ],
+   "v5_register_2d": [
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 16384,
+     "sim": 16384,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: warp instructions",
+     "unit": "count",
+     "lens": 2048,
+     "sim": 2048,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: warp instructions",
+     "unit": "count",
+     "lens": 262144,
+     "sim": 262144,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: warp instructions",
+     "unit": "count",
+     "lens": 16384,
+     "sim": 16384,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: passes per instruction",
+     "unit": "passes",
+     "lens": 1.5,
+     "sim": 1.5,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 8192,
+     "sim": 8192,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 73728,
+     "sim": 73728,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 0.25,
+     "sim": 0.249893,
+     "difference": 0.0004,
+     "agrees": true,
+     "cause": null
+    }
+   ],
+   "v6_float4": [
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 4096,
+     "sim": 4096,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 16.0,
+     "sim": 16.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: warp instructions",
+     "unit": "count",
+     "lens": 512,
+     "sim": 512,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: requests per instruction",
+     "unit": "requests",
+     "lens": 16.0,
+     "sim": 16.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: warp instructions",
+     "unit": "count",
+     "lens": 65536,
+     "sim": 65536,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: passes per instruction",
+     "unit": "passes",
+     "lens": 1.5,
+     "sim": 1.5,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: warp instructions",
+     "unit": "count",
+     "lens": 4096,
+     "sim": 4096,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: passes per instruction",
+     "unit": "passes",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 0,
+     "sim": 45056,
+     "difference": -1.0,
+     "agrees": false,
+     "cause": "wide-access"
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 73728,
+     "sim": 73728,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 0.25,
+     "sim": 0.249713,
+     "difference": 0.0011,
+     "agrees": true,
+     "cause": null
+    }
+   ]
+  },
+  "softmax": {
+   "v1_three_pass": [
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 73728,
+     "sim": 73728,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 3.0,
+     "sim": 3.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: warp instructions",
+     "unit": "count",
+     "lens": 18432,
+     "sim": 18432,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: requests per instruction",
+     "unit": "requests",
+     "lens": 3.6666666666666665,
+     "sim": 3.6666666666666665,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: warp instructions",
+     "unit": "count",
+     "lens": 51200,
+     "sim": 51200,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: warp instructions",
+     "unit": "count",
+     "lens": 40960,
+     "sim": 40960,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 0,
+     "sim": 0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 288768,
+     "sim": 266573,
+     "difference": 0.0769,
+     "agrees": false,
+     "cause": "no-cache-model"
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 0.9876543209876543,
+     "sim": 0.9818766205704408,
+     "difference": 0.0058,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.856422,
+     "difference": 0.1436,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ],
+   "v2_online_fused": [
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: warp instructions",
+     "unit": "count",
+     "lens": 16384,
+     "sim": 16384,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: warp instructions",
+     "unit": "count",
+     "lens": 65536,
+     "sim": 65536,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: warp instructions",
+     "unit": "count",
+     "lens": 40960,
+     "sim": 40960,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 0,
+     "sim": 0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 196608,
+     "sim": 131072,
+     "difference": 0.3333,
+     "agrees": false,
+     "cause": "no-cache-model"
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 0.9493838028169014,
+     "sim": 0.9197663834951456,
+     "difference": 0.0312,
+     "agrees": false,
+     "cause": "line-weighting"
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.946274,
+     "difference": 0.0537,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ],
+   "v3_warp_per_row": [
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: warp instructions",
+     "unit": "count",
+     "lens": 16384,
+     "sim": 16384,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global store: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 0,
+     "sim": 0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 196608,
+     "sim": 189436,
+     "difference": 0.0365,
+     "agrees": false,
+     "cause": "no-cache-model"
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.92053,
+     "difference": 0.0795,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ]
+  },
+  "histogram": {
+   "v1_global_atomics": [
+    {
+     "metric": "global atomic: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global atomic: requests per instruction",
+     "unit": "requests",
+     "lens": 20.64599609375,
+     "sim": 20.64599609375,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 0,
+     "sim": 0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 709296,
+     "sim": 709296,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.969981,
+     "difference": 0.03,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ],
+   "v2_shared_private": [
+    {
+     "metric": "global atomic: warp instructions",
+     "unit": "count",
+     "lens": 2048,
+     "sim": 2048,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global atomic: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared atomic: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared atomic: passes per instruction",
+     "unit": "passes",
+     "lens": 3.5269775390625,
+     "sim": 3.04241943359375,
+     "difference": 0.1374,
+     "agrees": false,
+     "cause": "atomic-serialisation"
+    },
+    {
+     "metric": "shared load: warp instructions",
+     "unit": "count",
+     "lens": 2048,
+     "sim": 2048,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: warp instructions",
+     "unit": "count",
+     "lens": 2048,
+     "sim": 2048,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 82804,
+     "sim": 66926,
+     "difference": 0.1918,
+     "agrees": false,
+     "cause": "atomic-serialisation"
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 40960,
+     "sim": 40960,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.8558939999999999,
+     "difference": 0.1441,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ],
+   "v3_per_warp": [
+    {
+     "metric": "global atomic: warp instructions",
+     "unit": "count",
+     "lens": 2048,
+     "sim": 2048,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global atomic: requests per instruction",
+     "unit": "requests",
+     "lens": 4.0,
+     "sim": 4.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "global load: requests per instruction",
+     "unit": "requests",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared atomic: warp instructions",
+     "unit": "count",
+     "lens": 32768,
+     "sim": 32768,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared atomic: passes per instruction",
+     "unit": "passes",
+     "lens": 3.5269775390625,
+     "sim": 3.04241943359375,
+     "difference": 0.1374,
+     "agrees": false,
+     "cause": "atomic-serialisation"
+    },
+    {
+     "metric": "shared load: warp instructions",
+     "unit": "count",
+     "lens": 16384,
+     "sim": 16384,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared load: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: warp instructions",
+     "unit": "count",
+     "lens": 16384,
+     "sim": 16384,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "shared store: passes per instruction",
+     "unit": "passes",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "bank-conflict passes",
+     "unit": "passes",
+     "lens": 82804,
+     "sim": 66926,
+     "difference": 0.1918,
+     "agrees": false,
+     "cause": "atomic-serialisation"
+    },
+    {
+     "metric": "global requests reaching the L2",
+     "unit": "requests",
+     "lens": 40960,
+     "sim": 40960,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "SIMD efficiency",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 1.0,
+     "difference": 0.0,
+     "agrees": true,
+     "cause": null
+    },
+    {
+     "metric": "occupancy",
+     "unit": "fraction",
+     "lens": 1.0,
+     "sim": 0.852139,
+     "difference": 0.1479,
+     "agrees": false,
+     "cause": "slot-turnover"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,199 @@
+{
+ "tag": "SIMULATED",
+ "source": "GPGPU-Sim c3eeb6d19016, config SM75_RTX2060",
+ "size": 1048576,
+ "versions": {
+  "v1_naive_atomic": {
+   "correct": true,
+   "error_over_tolerance": 0.0613,
+   "cycles": 1066299,
+   "kernel_cycles": [
+    1066299
+   ],
+   "instructions": 15728640,
+   "ipc": 14.7507,
+   "achieved_occupancy": 0.8336530000000001,
+   "blocks": 4096,
+   "warp_instructions": 524288,
+   "simd_efficiency": 1.0,
+   "l1_accesses": 131072,
+   "l1_hit_rate": 0.0,
+   "l2_accesses": 1179648,
+   "l2_hit_rate": 0.8888880411783854,
+   "global_reads_past_l1": 1179648,
+   "global_writes_past_l1": 0,
+   "bank_conflict_cycles": 0,
+   "classes": {
+    "global atomic": {
+     "warp_instructions": 32768,
+     "requests": 1048576
+    },
+    "global load": {
+     "warp_instructions": 32768,
+     "requests": 131072
+    }
+   },
+   "wall_seconds": 883
+  },
+  "v2_shared_tree": {
+   "correct": true,
+   "error_over_tolerance": 0.001728,
+   "cycles": 54945,
+   "kernel_cycles": [
+    54945
+   ],
+   "instructions": 51367936,
+   "ipc": 934.8974,
+   "achieved_occupancy": 0.8061029999999999,
+   "blocks": 4096,
+   "warp_instructions": 1781760,
+   "simd_efficiency": 0.9377155172413794,
+   "l1_accesses": 131072,
+   "l1_hit_rate": 0.0,
+   "l2_accesses": 135168,
+   "l2_hit_rate": 0.030295632102272707,
+   "global_reads_past_l1": 135168,
+   "global_writes_past_l1": 0,
+   "bank_conflict_cycles": 430080,
+   "classes": {
+    "global atomic": {
+     "warp_instructions": 4096,
+     "requests": 4096
+    },
+    "global load": {
+     "warp_instructions": 32768,
+     "requests": 131072
+    },
+    "shared load": {
+     "warp_instructions": 102400,
+     "requests": 389120
+    },
+    "shared store": {
+     "warp_instructions": 81920,
+     "requests": 225280
+    }
+   },
+   "wall_seconds": 245
+  },
+  "v3_sequential_addressing": {
+   "correct": true,
+   "error_over_tolerance": 0.001728,
+   "cycles": 48167,
+   "kernel_cycles": [
+    48167
+   ],
+   "instructions": 49278976,
+   "ipc": 1023.0858,
+   "achieved_occupancy": 0.7891379999999999,
+   "blocks": 4096,
+   "warp_instructions": 1683456,
+   "simd_efficiency": 0.9536952554744526,
+   "l1_accesses": 131072,
+   "l1_hit_rate": 0.0,
+   "l2_accesses": 135168,
+   "l2_hit_rate": 0.030295632102272707,
+   "global_reads_past_l1": 135168,
+   "global_writes_past_l1": 0,
+   "bank_conflict_cycles": 0,
+   "classes": {
+    "global atomic": {
+     "warp_instructions": 4096,
+     "requests": 4096
+    },
+    "global load": {
+     "warp_instructions": 32768,
+     "requests": 131072
+    },
+    "shared load": {
+     "warp_instructions": 102400,
+     "requests": 102400
+    },
+    "shared store": {
+     "warp_instructions": 81920,
+     "requests": 81920
+    }
+   },
+   "wall_seconds": 195
+  },
+  "v4_warp_shuffle": {
+   "correct": true,
+   "error_over_tolerance": 0.001728,
+   "cycles": 45560,
+   "kernel_cycles": [
+    45560
+   ],
+   "instructions": 53678080,
+   "ipc": 1178.1844,
+   "achieved_occupancy": 0.6738729999999999,
+   "blocks": 4096,
+   "warp_instructions": 1990656,
+   "simd_efficiency": 0.8622685185185185,
+   "l1_accesses": 131072,
+   "l1_hit_rate": 0.0,
+   "l2_accesses": 135168,
+   "l2_hit_rate": 0.030295632102272707,
+   "global_reads_past_l1": 135168,
+   "global_writes_past_l1": 0,
+   "bank_conflict_cycles": 0,
+   "classes": {
+    "global atomic": {
+     "warp_instructions": 4096,
+     "requests": 4096
+    },
+    "global load": {
+     "warp_instructions": 32768,
+     "requests": 131072
+    },
+    "shared load": {
+     "warp_instructions": 4096,
+     "requests": 4096
+    },
+    "shared store": {
+     "warp_instructions": 32768,
+     "requests": 32768
+    }
+   },
+   "wall_seconds": 238
+  },
+  "v5_multi_element": {
+   "correct": true,
+   "error_over_tolerance": 0.0007136,
+   "cycles": 27564,
+   "kernel_cycles": [
+    27564
+   ],
+   "instructions": 7225600,
+   "ipc": 262.139,
+   "achieved_occupancy": 0.8347060000000001,
+   "blocks": 256,
+   "warp_instructions": 280064,
+   "simd_efficiency": 0.9246457952468007,
+   "l1_accesses": 131072,
+   "l1_hit_rate": 0.0,
+   "l2_accesses": 131328,
+   "l2_hit_rate": 0.14183570906432752,
+   "global_reads_past_l1": 131328,
+   "global_writes_past_l1": 0,
+   "bank_conflict_cycles": 0,
+   "classes": {
+    "global atomic": {
+     "warp_instructions": 256,
+     "requests": 256
+    },
+    "global load": {
+     "warp_instructions": 32768,
+     "requests": 131072
+    },
+    "shared load": {
+     "warp_instructions": 256,
+     "requests": 256
+    },
+    "shared store": {
+     "warp_instructions": 2048,
+     "requests": 2048
+    }
+   },
+   "wall_seconds": 45
+  }
+ }
+}

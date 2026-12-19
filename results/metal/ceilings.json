@@ -1,0 +1,10 @@
+{
+ "tag": "MEASURED",
+ "source": "Apple M4 (10-core GPU, macOS 27.3)",
+ "gflops": 3282.663206629296,
+ "read_gbytes_per_s": 103.91385014864868,
+ "reps": 30,
+ "triad_gbytes_per_s": 92.94588350107826,
+ "warmup": 5,
+ "busy_processes": []
+}

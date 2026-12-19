@@ -1,0 +1,926 @@
+{
+ "tag": "MODELED",
+ "source": "Warp Lens, sm_75",
+ "size": 256,
+ "versions": {
+  "v1_naive": {
+   "correct": true,
+   "error_over_tolerance": 0.055163970705948015,
+   "blocks": 256,
+   "warps": 2048,
+   "global_requests": 8945664,
+   "global_ideal_requests": 1581056,
+   "global_bytes": 286261248,
+   "bank_conflict_passes": 0,
+   "simd_efficiency": 1.0,
+   "divergent_warps": 0,
+   "occupancy": {
+    "sgemm": {
+     "blocks_per_sm": 4,
+     "warps_per_sm": 32,
+     "fraction": 1.0,
+     "limits": {
+      "warps": 4,
+      "blocks": 16,
+      "registers": 4
+     },
+     "limited_by": [
+      "warps",
+      "registers"
+     ],
+     "registers": 52,
+     "shared_bytes": 0,
+     "grid_limited_fraction": 1.0
+    }
+   },
+   "classes": {
+    "global load": {
+     "warp_instructions": 1048576,
+     "requests": 8912896,
+     "ideal": 1572864
+    },
+    "global store": {
+     "warp_instructions": 2048,
+     "requests": 32768,
+     "ideal": 8192
+    }
+   },
+   "sites": [
+    {
+     "line": 16,
+     "space": "global",
+     "op": "load",
+     "array": "A",
+     "size": 4,
+     "warp_instructions": 524288,
+     "lanes": 16777216,
+     "requests": 8388608,
+     "ideal": 1048576
+    },
+    {
+     "line": 16,
+     "space": "global",
+     "op": "load",
+     "array": "B",
+     "size": 4,
+     "warp_instructions": 524288,
+     "lanes": 16777216,
+     "requests": 524288,
+     "ideal": 524288
+    },
+    {
+     "line": 17,
+     "space": "global",
+     "op": "store",
+     "array": "C",
+     "size": 4,
+     "warp_instructions": 2048,
+     "lanes": 65536,
+     "requests": 32768,
+     "ideal": 8192
+    }
+   ]
+  },
+  "v2_coalesced": {
+   "correct": true,
+   "error_over_tolerance": 0.055163970705948015,
+   "blocks": 256,
+   "warps": 2048,
+   "global_requests": 2105344,
+   "global_ideal_requests": 1581056,
+   "global_bytes": 67371008,
+   "bank_conflict_passes": 0,
+   "simd_efficiency": 1.0,
+   "divergent_warps": 0,
+   "occupancy": {
+    "sgemm": {
+     "blocks_per_sm": 4,
+     "warps_per_sm": 32,
+     "fraction": 1.0,
+     "limits": {
+      "warps": 4,
+      "blocks": 16,
+      "registers": 4
+     },
+     "limited_by": [
+      "warps",
+      "registers"
+     ],
+     "registers": 52,
+     "shared_bytes": 0,
+     "grid_limited_fraction": 1.0
+    }
+   },
+   "classes": {
+    "global load": {
+     "warp_instructions": 1048576,
+     "requests": 2097152,
+     "ideal": 1572864
+    },
+    "global store": {
+     "warp_instructions": 2048,
+     "requests": 8192,
+     "ideal": 8192
+    }
+   },
+   "sites": [
+    {
+     "line": 26,
+     "space": "global",
+     "op": "load",
+     "array": "A",
+     "size": 4,
+     "warp_instructions": 524288,
+     "lanes": 16777216,
+     "requests": 1048576,
+     "ideal": 524288
+    },
+    {
+     "line": 26,
+     "space": "global",
+     "op": "load",
+     "array": "B",
+     "size": 4,
+     "warp_instructions": 524288,
+     "lanes": 16777216,
+     "requests": 1048576,
+     "ideal": 1048576
+    },
+    {
+     "line": 27,
+     "space": "global",
+     "op": "store",
+     "array": "C",
+     "size": 4,
+     "warp_instructions": 2048,
+     "lanes": 65536,
+     "requests": 8192,
+     "ideal": 8192
+    }
+   ]
+  },
+  "v3_shared_tiling": {
+   "correct": true,
+   "error_over_tolerance": 0.055163970705948015,
+   "blocks": 256,
+   "warps": 2048,
+   "global_requests": 270336,
+   "global_ideal_requests": 270336,
+   "global_bytes": 8650752,
+   "bank_conflict_passes": 0,
+   "simd_efficiency": 1.0,
+   "divergent_warps": 0,
+   "occupancy": {
+    "sgemm": {
+     "blocks_per_sm": 4,
+     "warps_per_sm": 32,
+     "fraction": 1.0,
+     "limits": {
+      "warps": 4,
+      "blocks": 16,
+      "registers": 4,
+      "shared memory": 32
+     },
+     "limited_by": [
+      "warps",
+      "registers"
+     ],
+     "registers": 60,
+     "shared_bytes": 2048,
+     "grid_limited_fraction": 1.0
+    }
+   },
+   "classes": {
+    "global load": {
+     "warp_instructions": 65536,
+     "requests": 262144,
+     "ideal": 262144
+    },
+    "global store": {
+     "warp_instructions": 2048,
+     "requests": 8192,
+     "ideal": 8192
+    },
+    "shared load": {
+     "warp_instructions": 1048576,
+     "requests": 1048576,
+     "ideal": 1048576
+    },
+    "shared store": {
+     "warp_instructions": 65536,
+     "requests": 65536,
+     "ideal": 65536
+    }
+   },
+   "sites": [
+    {
+     "line": 39,
+     "space": "global",
+     "op": "load",
+     "array": "A",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 131072,
+     "ideal": 131072
+    },
+    {
+     "line": 39,
+     "space": "shared",
+     "op": "store",
+     "array": "shared@32",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 40,
+     "space": "global",
+     "op": "load",
+     "array": "B",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 131072,
+     "ideal": 131072
+    },
+    {
+     "line": 40,
+     "space": "shared",
+     "op": "store",
+     "array": "shared@33",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 43,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@32",
+     "size": 4,
+     "warp_instructions": 524288,
+     "lanes": 16777216,
+     "requests": 524288,
+     "ideal": 524288
+    },
+    {
+     "line": 43,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@33",
+     "size": 4,
+     "warp_instructions": 524288,
+     "lanes": 16777216,
+     "requests": 524288,
+     "ideal": 524288
+    },
+    {
+     "line": 45,
+     "space": "global",
+     "op": "store",
+     "array": "C",
+     "size": 4,
+     "warp_instructions": 2048,
+     "lanes": 65536,
+     "requests": 8192,
+     "ideal": 8192
+    }
+   ]
+  },
+  "v4_register_1d": {
+   "correct": true,
+   "error_over_tolerance": 0.055163970705948015,
+   "blocks": 64,
+   "warps": 512,
+   "global_requests": 172032,
+   "global_ideal_requests": 172032,
+   "global_bytes": 5505024,
+   "bank_conflict_passes": 0,
+   "simd_efficiency": 1.0,
+   "divergent_warps": 0,
+   "occupancy": {
+    "sgemm": {
+     "blocks_per_sm": 4,
+     "warps_per_sm": 32,
+     "fraction": 1.0,
+     "limits": {
+      "warps": 4,
+      "blocks": 16,
+      "registers": 4,
+      "shared memory": 12
+     },
+     "limited_by": [
+      "warps",
+      "registers"
+     ],
+     "registers": 64,
+     "shared_bytes": 5120,
+     "grid_limited_fraction": 0.5333333333333333
+    }
+   },
+   "classes": {
+    "global load": {
+     "warp_instructions": 40960,
+     "requests": 163840,
+     "ideal": 163840
+    },
+    "global store": {
+     "warp_instructions": 2048,
+     "requests": 8192,
+     "ideal": 8192
+    },
+    "shared load": {
+     "warp_instructions": 655360,
+     "requests": 655360,
+     "ideal": 655360
+    },
+    "shared store": {
+     "warp_instructions": 40960,
+     "requests": 40960,
+     "ideal": 40960
+    }
+   },
+   "sites": [
+    {
+     "line": 58,
+     "space": "global",
+     "op": "load",
+     "array": "A",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 58,
+     "space": "shared",
+     "op": "store",
+     "array": "shared@51",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 8192,
+     "ideal": 8192
+    },
+    {
+     "line": 59,
+     "space": "global",
+     "op": "load",
+     "array": "A",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 59,
+     "space": "shared",
+     "op": "store",
+     "array": "shared@51",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 8192,
+     "ideal": 8192
+    },
+    {
+     "line": 60,
+     "space": "global",
+     "op": "load",
+     "array": "A",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 60,
+     "space": "shared",
+     "op": "store",
+     "array": "shared@51",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 8192,
+     "ideal": 8192
+    },
+    {
+     "line": 61,
+     "space": "global",
+     "op": "load",
+     "array": "A",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 61,
+     "space": "shared",
+     "op": "store",
+     "array": "shared@51",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 8192,
+     "ideal": 8192
+    },
+    {
+     "line": 62,
+     "space": "global",
+     "op": "load",
+     "array": "B",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 62,
+     "space": "shared",
+     "op": "store",
+     "array": "shared@52",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 8192,
+     "ideal": 8192
+    },
+    {
+     "line": 65,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@52",
+     "size": 4,
+     "warp_instructions": 131072,
+     "lanes": 4194304,
+     "requests": 131072,
+     "ideal": 131072
+    },
+    {
+     "line": 66,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@51",
+     "size": 4,
+     "warp_instructions": 131072,
+     "lanes": 4194304,
+     "requests": 131072,
+     "ideal": 131072
+    },
+    {
+     "line": 67,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@51",
+     "size": 4,
+     "warp_instructions": 131072,
+     "lanes": 4194304,
+     "requests": 131072,
+     "ideal": 131072
+    },
+    {
+     "line": 68,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@51",
+     "size": 4,
+     "warp_instructions": 131072,
+     "lanes": 4194304,
+     "requests": 131072,
+     "ideal": 131072
+    },
+    {
+     "line": 69,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@51",
+     "size": 4,
+     "warp_instructions": 131072,
+     "lanes": 4194304,
+     "requests": 131072,
+     "ideal": 131072
+    },
+    {
+     "line": 71,
+     "space": "global",
+     "op": "store",
+     "array": "C",
+     "size": 4,
+     "warp_instructions": 512,
+     "lanes": 16384,
+     "requests": 2048,
+     "ideal": 2048
+    },
+    {
+     "line": 72,
+     "space": "global",
+     "op": "store",
+     "array": "C",
+     "size": 4,
+     "warp_instructions": 512,
+     "lanes": 16384,
+     "requests": 2048,
+     "ideal": 2048
+    },
+    {
+     "line": 73,
+     "space": "global",
+     "op": "store",
+     "array": "C",
+     "size": 4,
+     "warp_instructions": 512,
+     "lanes": 16384,
+     "requests": 2048,
+     "ideal": 2048
+    },
+    {
+     "line": 74,
+     "space": "global",
+     "op": "store",
+     "array": "C",
+     "size": 4,
+     "warp_instructions": 512,
+     "lanes": 16384,
+     "requests": 2048,
+     "ideal": 2048
+    }
+   ]
+  },
+  "v5_register_2d": {
+   "correct": true,
+   "error_over_tolerance": 0.055163970705948015,
+   "blocks": 16,
+   "warps": 128,
+   "global_requests": 73728,
+   "global_ideal_requests": 73728,
+   "global_bytes": 2359296,
+   "bank_conflict_passes": 8192,
+   "simd_efficiency": 1.0,
+   "divergent_warps": 0,
+   "occupancy": {
+    "sgemm": {
+     "blocks_per_sm": 4,
+     "warps_per_sm": 32,
+     "fraction": 1.0,
+     "limits": {
+      "warps": 4,
+      "blocks": 16,
+      "registers": 4,
+      "shared memory": 8
+     },
+     "limited_by": [
+      "warps",
+      "registers"
+     ],
+     "registers": 64,
+     "shared_bytes": 8192,
+     "grid_limited_fraction": 0.25
+    }
+   },
+   "classes": {
+    "global load": {
+     "warp_instructions": 16384,
+     "requests": 65536,
+     "ideal": 65536
+    },
+    "global store": {
+     "warp_instructions": 2048,
+     "requests": 8192,
+     "ideal": 8192
+    },
+    "shared load": {
+     "warp_instructions": 262144,
+     "requests": 262144,
+     "ideal": 262144
+    },
+    "shared store": {
+     "warp_instructions": 16384,
+     "requests": 24576,
+     "ideal": 16384
+    }
+   },
+   "sites": [
+    {
+     "line": 87,
+     "space": "global",
+     "op": "load",
+     "array": "A",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 87,
+     "space": "shared",
+     "op": "store",
+     "array": "shared@79",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 8192,
+     "ideal": 8192
+    },
+    {
+     "line": 89,
+     "space": "global",
+     "op": "load",
+     "array": "B",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 89,
+     "space": "shared",
+     "op": "store",
+     "array": "shared@80",
+     "size": 4,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 16384,
+     "ideal": 8192
+    },
+    {
+     "line": 92,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@79",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 92,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@79",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 92,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@79",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 92,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@79",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 93,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@80",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 93,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@80",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 93,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@80",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 93,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@80",
+     "size": 4,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 102,
+     "space": "global",
+     "op": "store",
+     "array": "C",
+     "size": 4,
+     "warp_instructions": 2048,
+     "lanes": 65536,
+     "requests": 8192,
+     "ideal": 8192
+    }
+   ]
+  },
+  "v6_float4": {
+   "correct": true,
+   "error_over_tolerance": 0.055163970705948015,
+   "blocks": 16,
+   "warps": 128,
+   "global_requests": 73728,
+   "global_ideal_requests": 73728,
+   "global_bytes": 2359296,
+   "bank_conflict_passes": 0,
+   "simd_efficiency": 1.0,
+   "divergent_warps": 0,
+   "occupancy": {
+    "sgemm": {
+     "blocks_per_sm": 4,
+     "warps_per_sm": 32,
+     "fraction": 1.0,
+     "limits": {
+      "warps": 4,
+      "blocks": 16,
+      "registers": 4,
+      "shared memory": 8
+     },
+     "limited_by": [
+      "warps",
+      "registers"
+     ],
+     "registers": 64,
+     "shared_bytes": 8192,
+     "grid_limited_fraction": 0.25
+    }
+   },
+   "classes": {
+    "global load": {
+     "warp_instructions": 4096,
+     "requests": 65536,
+     "ideal": 65536
+    },
+    "global store": {
+     "warp_instructions": 512,
+     "requests": 8192,
+     "ideal": 8192
+    },
+    "shared load": {
+     "warp_instructions": 65536,
+     "requests": 98304,
+     "ideal": 98304
+    },
+    "shared store": {
+     "warp_instructions": 4096,
+     "requests": 16384,
+     "ideal": 16384
+    }
+   },
+   "sites": [
+    {
+     "line": 117,
+     "space": "global",
+     "op": "load",
+     "array": "A",
+     "size": 16,
+     "warp_instructions": 2048,
+     "lanes": 65536,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 117,
+     "space": "shared",
+     "op": "store",
+     "array": "shared@108",
+     "size": 16,
+     "warp_instructions": 2048,
+     "lanes": 65536,
+     "requests": 8192,
+     "ideal": 8192
+    },
+    {
+     "line": 118,
+     "space": "global",
+     "op": "load",
+     "array": "B",
+     "size": 16,
+     "warp_instructions": 2048,
+     "lanes": 65536,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 118,
+     "space": "shared",
+     "op": "store",
+     "array": "shared@109",
+     "size": 16,
+     "warp_instructions": 2048,
+     "lanes": 65536,
+     "requests": 8192,
+     "ideal": 8192
+    },
+    {
+     "line": 121,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@109",
+     "size": 16,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 16384,
+     "ideal": 16384
+    },
+    {
+     "line": 121,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@109",
+     "size": 16,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 16384,
+     "ideal": 16384
+    },
+    {
+     "line": 121,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@109",
+     "size": 16,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 16384,
+     "ideal": 16384
+    },
+    {
+     "line": 121,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@109",
+     "size": 16,
+     "warp_instructions": 8192,
+     "lanes": 262144,
+     "requests": 16384,
+     "ideal": 16384
+    },
+    {
+     "line": 123,
+     "space": "shared",
+     "op": "load",
+     "array": "shared@108",
+     "size": 16,
+     "warp_instructions": 32768,
+     "lanes": 1048576,
+     "requests": 32768,
+     "ideal": 32768
+    },
+    {
+     "line": 130,
+     "space": "global",
+     "op": "store",
+     "array": "C",
+     "size": 16,
+     "warp_instructions": 512,
+     "lanes": 16384,
+     "requests": 8192,
+     "ideal": 8192
+    }
+   ]
+  }
+ }
+}

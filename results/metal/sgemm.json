@@ -1,0 +1,29 @@
+{
+ "tag": "MEASURED",
+ "source": "Apple M4 (10-core GPU, macOS 27.3)",
+ "size": 1024,
+ "versions": {
+  "v1_naive": {
+   "correct": true,
+   "error_over_tolerance": 0.03604145429164922,
+   "flops": 2147483648,
+   "max_ms": 11.994000000413507,
+   "median_ms": 11.212708326638676,
+   "min_ms": 10.590874997433275,
+   "reps": 30,
+   "warmup": 5,
+   "busy_processes": []
+  },
+  "v6_float4": {
+   "correct": true,
+   "error_over_tolerance": 0.03604145429164922,
+   "flops": 2147483648,
+   "max_ms": 2.409166656434536,
+   "median_ms": 1.9163541655871086,
+   "min_ms": 1.9091666617896408,
+   "reps": 30,
+   "warmup": 5,
+   "busy_processes": []
+  }
+ }
+}

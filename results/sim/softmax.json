@@ -1,0 +1,121 @@
+{
+ "tag": "SIMULATED",
+ "source": "GPGPU-Sim c3eeb6d19016, config SM75_RTX2060",
+ "size": 1024,
+ "versions": {
+  "v1_three_pass": {
+   "correct": true,
+   "error_over_tolerance": 0.01329,
+   "cycles": 64016,
+   "kernel_cycles": [
+    17903,
+    23038,
+    23075
+   ],
+   "instructions": 71567360,
+   "ipc": 1117.9605,
+   "achieved_occupancy": 0.856422,
+   "blocks": 3072,
+   "warp_instructions": 2369536,
+   "simd_efficiency": 0.9818766205704408,
+   "l1_accesses": 288768,
+   "l1_hit_rate": 0.07803842531028371,
+   "l2_accesses": 266573,
+   "l2_hit_rate": 0.6480513780465389,
+   "global_reads_past_l1": 198989,
+   "global_writes_past_l1": 67584,
+   "bank_conflict_cycles": 0,
+   "classes": {
+    "global load": {
+     "warp_instructions": 73728,
+     "requests": 221184
+    },
+    "global store": {
+     "warp_instructions": 18432,
+     "requests": 67584
+    },
+    "shared load": {
+     "warp_instructions": 51200,
+     "requests": 51200
+    },
+    "shared store": {
+     "warp_instructions": 40960,
+     "requests": 40960
+    }
+   },
+   "wall_seconds": 334
+  },
+  "v2_online_fused": {
+   "correct": true,
+   "error_over_tolerance": 0.01492,
+   "cycles": 47782,
+   "kernel_cycles": [
+    47782
+   ],
+   "instructions": 60252160,
+   "ipc": 1260.9803,
+   "achieved_occupancy": 0.946274,
+   "blocks": 1024,
+   "warp_instructions": 2109440,
+   "simd_efficiency": 0.9197663834951456,
+   "l1_accesses": 196608,
+   "l1_hit_rate": 0.33333333333333337,
+   "l2_accesses": 131072,
+   "l2_hit_rate": 0.29901123046875,
+   "global_reads_past_l1": 65536,
+   "global_writes_past_l1": 65536,
+   "bank_conflict_cycles": 0,
+   "classes": {
+    "global load": {
+     "warp_instructions": 32768,
+     "requests": 131072
+    },
+    "global store": {
+     "warp_instructions": 16384,
+     "requests": 65536
+    },
+    "shared load": {
+     "warp_instructions": 65536,
+     "requests": 65536
+    },
+    "shared store": {
+     "warp_instructions": 40960,
+     "requests": 40960
+    }
+   },
+   "wall_seconds": 270
+  },
+  "v3_warp_per_row": {
+   "correct": true,
+   "error_over_tolerance": 0.01539,
+   "cycles": 42956,
+   "kernel_cycles": [
+    42956
+   ],
+   "instructions": 40796160,
+   "ipc": 949.7197,
+   "achieved_occupancy": 0.92053,
+   "blocks": 128,
+   "warp_instructions": 1276928,
+   "simd_efficiency": 1.0,
+   "l1_accesses": 196608,
+   "l1_hit_rate": 0.03647867838541663,
+   "l2_accesses": 189436,
+   "l2_hit_rate": 0.5671150150974471,
+   "global_reads_past_l1": 123900,
+   "global_writes_past_l1": 65536,
+   "bank_conflict_cycles": 0,
+   "classes": {
+    "global load": {
+     "warp_instructions": 32768,
+     "requests": 131072
+    },
+    "global store": {
+     "warp_instructions": 16384,
+     "requests": 65536
+    }
+   },
+   "wall_seconds": 103
+  }
+ }
+}
