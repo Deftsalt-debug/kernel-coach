@@ -1,0 +1,135 @@
+"""SIMULATED: run versions in GPGPU-Sim (inside Docker) and parse what it prints."""
+
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+from .. import results
+from ..catalog import KERNELS, ROOT
+
+IMAGE = "kcoach-gpgpusim:c3eeb6d"
+CONFIG = "SM75_RTX2060"
+COMMIT = "c3eeb6d19016"
+
+DOCKER_HELP = """\
+Docker isn't available, and GPGPU-Sim only runs on Linux, so this step needs it.
+
+Any one of these works:
+  Docker Desktop   https://www.docker.com/products/docker-desktop/   then start the app
+  OrbStack         brew install orbstack                             then start the app
+  Colima           brew install colima docker && colima start --vm-type vz --vz-rosetta --cpu 6 --memory 8
+
+Then run `make sim` again. Everything else in the repo works without Docker."""
+
+
+def require_docker() -> None:
+    if shutil.which("docker") is None or subprocess.run(["docker", "info"], capture_output=True).returncode:
+        raise SystemExit(DOCKER_HELP)
+
+
+def ensure_image() -> None:
+    require_docker()
+    if subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True).returncode:
+        print("Building the GPGPU-Sim image (a large download, then a compile)...")
+        subprocess.run(["docker", "build", "--platform", "linux/amd64", "-t", IMAGE, str(ROOT / "sim")], check=True)
+
+
+def container(*command: str) -> None:
+    ensure_image()
+    subprocess.run(
+        ["docker", "run", "--rm", "--platform", "linux/amd64", "-v", f"{ROOT}:/work", "-w", "/work",
+         "--entrypoint", "bash", IMAGE, *command], check=True)  # fmt: skip
+
+
+def run(kernel: str, versions: list[str], jobs: int = 5, size: int | None = None) -> dict:
+    n = size or KERNELS[kernel].sim_size
+    container("sim/run.sh", "/work/build/sim", str(jobs), *(f"{kernel}/{v}:{n}" for v in versions))
+    return collect(kernel, versions, store=size is None)
+
+
+def collect(kernel: str, versions: list[str], store: bool = True, raw: Path = ROOT / "build/sim") -> dict:
+    parsed = {v: parse(raw / f"{kernel}__{v}") for v in versions}
+    sizes = {p.pop("size") for p in parsed.values()}
+    if len(sizes) != 1:
+        raise ValueError(f"{kernel}: versions were simulated at different sizes: {sizes}")
+    header = {"tag": "SIMULATED", "source": f"GPGPU-Sim {COMMIT}, config {CONFIG}", "size": sizes.pop()}
+    if store:
+        return results.update_versions("sim", kernel, header, parsed)
+    return {**header, "versions": parsed}
+
+
+def last(log: str, name: str) -> float:
+    """Counters are cumulative and printed after each kernel, so the last value covers the whole run."""
+    found = re.findall(rf"^\s*{re.escape(name)}\s*=\s*([-\d.naif]+)", log, re.M)
+    if not found:
+        raise ValueError(f"GPGPU-Sim did not print {name}")
+    return float(found[-1])
+
+
+def parse(directory: Path) -> dict:
+    log = (directory / "run.log").read_text(errors="replace")
+    status = json.loads((directory / "status.json").read_text())
+    host = re.search(r"^KC_JSON (.*)$", log, re.M)
+    if status["exit"] or not host:
+        raise RuntimeError(f"simulation failed (exit {status['exit']}), see {directory}/run.log")
+    app = json.loads(host[1])
+
+    # W<k> counts cycles in which a warp with k active lanes was issued.
+    distribution = re.findall(r"^Stall:.*$", log, re.M)[-1]
+    issued = {int(k): int(n) for k, n in re.findall(r"W(\d+):(\d+)", distribution) if int(k) > 0}
+    l1, l1_miss = last(log, "L1D_total_cache_accesses"), last(log, "L1D_total_cache_misses")
+    l2, l2_miss = last(log, "L2_total_cache_accesses"), last(log, "L2_total_cache_misses")
+    cycles, instructions = last(log, "gpu_tot_sim_cycle"), last(log, "gpu_tot_sim_insn")
+    blocks = [int(b) for b in re.findall(r"^gpu_tot_issued_cta = (\d+)", log, re.M)]
+    return {
+        "size": app["size"],
+        "correct": app["correct"],
+        "error_over_tolerance": app["error_over_tolerance"],
+        "cycles": int(cycles),
+        "kernel_cycles": [int(c) for c in re.findall(r"^gpu_sim_cycle = (\d+)", log, re.M)],
+        "instructions": int(instructions),
+        "ipc": round(instructions / cycles, 4),
+        "achieved_occupancy": last(log, "gpu_tot_occupancy") / 100,
+        "blocks": blocks[-1] if blocks else None,
+        "warp_instructions": sum(issued.values()),
+        "simd_efficiency": sum(k * n for k, n in issued.items()) / (32 * sum(issued.values())),
+        "l1_accesses": int(l1),
+        "l1_hit_rate": 1 - l1_miss / l1 if l1 else None,
+        "l2_accesses": int(l2),
+        "l2_hit_rate": 1 - l2_miss / l2 if l2 else None,
+        "global_reads_past_l1": int(last(log, "gpgpu_n_mem_read_global")),
+        "global_writes_past_l1": int(last(log, "gpgpu_n_mem_write_global")),
+        "bank_conflict_cycles": int(last(log, "gpgpu_n_shmem_bkconflict")),
+        "classes": classes(directory),
+        "wall_seconds": status["wall_seconds"],
+    }
+
+
+_MEMORY_OP = re.compile(r"\b(ld|st|atom)(?:\.volatile)?\.(global|shared)\.")
+_OPS = {"ld": "load", "st": "store", "atom": "atomic"}
+
+
+def classes(directory: Path) -> dict:
+    """Join gpgpu_inst_stats.txt (counters per PTX line) with the PTX, and total by kind of access.
+
+    Columns come from ptx_file_line_stats_write_file() in src/cuda-sim/ptx-stats.cc. The counters are
+    filled in by warp_inst_t::generate_mem_accesses() in src/abstract_hardware_model.cc: for shared
+    memory the load on the busiest bank, for global memory the 32-byte requests before the L1.
+    """
+    ptx = {p.name: p.read_text().splitlines() for p in directory.glob("*.ptx")}
+    out: dict[str, dict] = {}
+    for row in (directory / "gpgpu_inst_stats.txt").read_text().splitlines()[1:]:
+        where, values = row.split(" : ")
+        name, line = where.rsplit(" ", 1)
+        _, _, _, passes, shared_warps, requests, global_warps, *_ = (int(v) for v in values.split())
+        if not (shared_warps or global_warps):
+            continue
+        op = _MEMORY_OP.search(ptx[name][int(line) - 1])
+        if op is None:
+            raise ValueError(f"{directory.name}: {name}:{line} has memory counters but no memory access")
+        c = out.setdefault(f"{op[2]} {_OPS[op[1]]}", {"warp_instructions": 0, "requests": 0})
+        c["warp_instructions"] += shared_warps + global_warps
+        c["requests"] += passes + requests
+    return dict(sorted(out.items()))
