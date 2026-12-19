@@ -72,8 +72,9 @@ inline cudaError_t cudaGetLastError() { return 0; }
 template <class T>
 cudaError_t cudaMalloc(T** p, size_t bytes) {
     *p = static_cast<T*>(std::aligned_alloc(256, (bytes + 255) / 256 * 256));
+    if (!*p) return 1;
     std::memset(static_cast<void*>(*p), 0xCD, bytes);  // poison, so unwritten output is caught
-    return *p ? 0 : 1;
+    return 0;
 }
 inline cudaError_t cudaFree(void* p) { std::free(p); return 0; }
 inline cudaError_t cudaMemcpy(void* d, const void* s, size_t n, int) { std::memcpy(d, s, n); return 0; }
