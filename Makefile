@@ -24,7 +24,7 @@ ptxas: docker-check ## recompile every .cu with nvcc and record register use
 	docker run --rm --platform linux/amd64 -v "$(CURDIR)":/work -w /work --entrypoint bash $(CUDA_IMAGE) scripts/nvcc_build.sh build/nvcc $(JOBS)
 	$(RUN) python -c "from kcoach.backends import ptxas; ptxas.collect()"
 
-sim: ptxas ## simulate every version in GPGPU-Sim (needs Docker; about 45 minutes)
+sim: ptxas ## simulate every version in GPGPU-Sim (needs Docker; about 30 minutes)
 	$(RUN) kcoach run all --backend sim --jobs $(JOBS)
 
 lens: ## run Warp Lens on every version (about 30 minutes)
