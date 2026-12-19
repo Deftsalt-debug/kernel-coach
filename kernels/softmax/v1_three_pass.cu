@@ -41,6 +41,7 @@ __global__ void row_scale(const float* x, const float* maxes, const float* sums,
 }
 
 static void launch(SoftmaxProblem& p) {
+    p.writes_row_max = true;
     row_max<<<p.size, kBlock>>>(p.d_x, p.d_max);
     row_sum<<<p.size, kBlock>>>(p.d_x, p.d_max, p.d_sum);
     row_scale<<<p.size, kBlock>>>(p.d_x, p.d_max, p.d_sum, p.d_y);
