@@ -253,10 +253,15 @@ func ceilings() {
     let b = empty(n * 16), c = empty(n * 16), a = empty(n * 16)
     for buf in [a, b, c] { memset(buf.contents(), 0, n * 16) }
     let copy = [Dispatch(pipeline: pipeline(lib, "triad"), buffers: [b, c, a], groups: groups1(n / 256), threads: groups1(256))]
-    for _ in 0..<warmup { _ = run(compute); _ = run(copy) }
-    let tc = median((0..<reps).map { _ in run(compute) }), tb = median((0..<reps).map { _ in run(copy) })
+    let scan = [Dispatch(pipeline: pipeline(lib, "read_only"), buffers: [b, a], groups: groups1(n / 4096), threads: groups1(256))]
+    func time(_ work: [Dispatch]) -> Double {
+        for _ in 0..<warmup { _ = run(work) }
+        return median((0..<reps).map { _ in run(work) })
+    }
+    let tc = time(compute), tb = time(copy), tr = time(scan)
     let flops = Double(threads) * Double(iterations) * 16 * 2  // 4 float4 FMAs = 16 FMAs per iteration
-    emit(["kernel": "ceilings", "gflops": flops / tc / 1e6, "gbytes_per_s": Double(n) * 48 / tb / 1e6,
+    emit(["kernel": "ceilings", "gflops": flops / tc / 1e6, "triad_gbytes_per_s": Double(n) * 48 / tb / 1e6,
+          "read_gbytes_per_s": Double(n) * 16 / tr / 1e6,
           "reps": reps, "warmup": warmup])
 }
 
