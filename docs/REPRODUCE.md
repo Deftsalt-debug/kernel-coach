@@ -1,0 +1,90 @@
+# Reproducing the results
+
+CI compiles every `.cu` file, runs them on the CPU shim, and tests Warp Lens. The steps below need
+Docker or a Mac GPU, so they run locally.
+
+## Once
+
+```bash
+brew install uv
+```
+
+```bash
+make setup
+```
+
+`make setup` installs the pinned Python environment and looks for Docker. Docker Desktop, OrbStack and
+Colima all work. If none is running, it prints how to get one. Only `make sim` needs it.
+
+## Simulated results (GPGPU-Sim)
+
+```bash
+make sim
+```
+
+The first run builds the image: an NVIDIA CUDA 11.8 base (several GB) plus GPGPU-Sim compiled for
+linux/amd64, which Apple Silicon runs under emulation. Then every version is compiled with nvcc and
+simulated for one launch. Expect about 30 minutes with four simulations at a time. To run one kernel:
+
+```bash
+uv run kcoach run transpose --backend sim
+```
+
+Logs, PTX and per-line counters stay in `build/sim/`. Only the parsed JSON goes to `results/sim/`.
+
+### Where to look in GPGPU-Sim's source
+
+Paths are relative to `/opt/gpgpu-sim` in the image, at commit `c3eeb6d`.
+
+| Question | Where |
+|---|---|
+| The Turing configuration | `configs/tested-cfgs/SM75_RTX2060/gpgpusim.config` |
+| How requests are coalesced (32-byte sectors from Maxwell on) | `src/abstract_hardware_model.cc`, `memory_coalescing_arch` |
+| How global atomics split when lanes collide | same file, `memory_coalescing_arch_atomic` |
+| How bank conflicts become cycles | same file, `generate_mem_accesses`; counted in `src/gpgpu-sim/shader.cc`, `ldst_unit::shared_cycle` |
+| How many blocks fit on an SM | `src/gpgpu-sim/shader.cc`, `shader_core_config::max_cta` |
+| What occupancy means (only SMs with active warps count) | `src/gpgpu-sim/shader.cc`, `get_current_occupancy` |
+| Columns of `gpgpu_inst_stats.txt` | `src/cuda-sim/ptx-stats.cc`, `ptx_file_line_stats_write_file` |
+
+Two practical notes:
+
+- Don't compile with `-lineinfo`. nvcc 11.8 then emits `.loc … inlined_at`, which GPGPU-Sim's PTX
+  parser rejects.
+- Link with `-cudart shared`. GPGPU-Sim works by replacing `libcudart.so`.
+
+The config models an RTX 2060 (30 SMs). It's the Turing config GPGPU-Sim ships that is closest to the
+T4, which has 40 SMs of the same generation and different clocks and memory. So simulated cycles
+compare one version with another. They don't predict T4 times.
+
+## Modeled results (Warp Lens)
+
+```bash
+make lens
+```
+
+This runs the numba-cuda ports on a CPU simulator and takes about 30 minutes. numba-cuda dropped macOS
+after 0.20.1, so that version is pinned. Then compare the two:
+
+```bash
+make validate
+```
+
+## Measured results (Apple GPU)
+
+Quit other apps and plug in the Mac, then:
+
+```bash
+make metal
+```
+
+## Measured results (T4)
+
+See [cloud/README.md](../cloud/README.md).
+
+## After any new result
+
+```bash
+make report
+```
+
+This rebuilds the dashboard and every table in the docs. A test fails if they're out of date.
