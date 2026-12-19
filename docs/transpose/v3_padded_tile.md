@@ -79,5 +79,5 @@ On the Apple GPU the tiled version is no faster than the naive one. [docs/METAL.
 | Median time, Apple GPU | MEASURED | not run | 1.482 ms |
 | Median time, T4 | MEASURED | not run | not run |
 
-MODELED by Warp Lens, sm_75; SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060; both at 1024 × 1024 floats. Apple GPU: Apple M4 (10-core GPU, macOS 27.3) at 4096 × 4096 floats; only the naive and best versions are ported. T4: not run yet. Registers and shared memory per kernel, from ptxas: 13 regs, 4,096 B → 13 regs, 4,224 B.
+MODELED by Warp Lens, sm_75 and SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060 at 1024 × 1024 floats. Apple M4 (10-core GPU, macOS 27.3) measurements cover the first and last steps at 4096 × 4096 floats. No T4 run. Register and shared-memory use from ptxas was 13 regs, 4,096 B → 13 regs, 4,224 B.
 <!-- results:end -->

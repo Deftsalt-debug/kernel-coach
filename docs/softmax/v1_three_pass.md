@@ -104,5 +104,5 @@ GPGPU-Sim runs the three kernels in 17,903, 23,038 and 23,075 cycles, 64,016 in 
 | Median time, Apple GPU | MEASURED | 1.335 ms |
 | Median time, T4 | MEASURED | not run |
 
-MODELED by Warp Lens, sm_75; SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060; both at 1024 rows × 512. Apple GPU: Apple M4 (10-core GPU, macOS 27.3) at 16384 rows × 512; only the naive and best versions are ported. T4: not run yet. Registers and shared memory per kernel, from ptxas: 20 regs, 0 B, 22 regs, 1,024 B, 38 regs, 1,024 B.
+MODELED by Warp Lens, sm_75 and SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060 at 1024 rows × 512. Apple M4 (10-core GPU, macOS 27.3) measurements cover the first and last steps at 16384 rows × 512. No T4 run. Register and shared-memory use from ptxas was 20 regs, 0 B, 22 regs, 1,024 B, 38 regs, 1,024 B.
 <!-- results:end -->

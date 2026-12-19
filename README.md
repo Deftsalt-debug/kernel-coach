@@ -1,58 +1,47 @@
 # Kernel Coach
 
-Five CUDA kernels, each taken from naive to optimised one change at a time. Every step is checked
-against a CPU reference, simulated on a model of an NVIDIA GPU, analysed by a tool written for this repo,
-and explained. All of it runs on a Mac.
+Why does adding a shared-memory tile barely change transpose time on a Mac, while a new histogram layout cuts the median from 2.89 to 0.22 ms? Follow 20 CUDA implementations through five exercises in GPU performance. Each step includes a code diff, a prediction and a check against a CPU reference.
+
+Open [dashboard/index.html](dashboard/index.html) from a local checkout. It works offline. Or use [uv](https://docs.astral.sh/uv/) to inspect the recorded results without a GPU.
+
+```sh
+uv sync --locked
+uv run --locked kcoach compare transpose
+uv run --locked kcoach report --check
+```
+
+## First and last versions
 
 <!-- headline:begin -->
-| | Mac: Apple M4 (10-core GPU, macOS 27.3)<br>MEASURED, naive → best | T4: not run yet<br>MEASURED, naive → best |
+Median time on Apple M4 (10-core GPU, macOS 27.3), from the first version to the last. The ratio is first divided by last.
+
+| Kernel | Mac input | Measured on Mac |
 |---|---|---|
-| **Reduction**, 16,777,216 floats | 0.843 → 0.636 ms (1.3×) | not run |
-| **Matrix transpose**, 4096 × 4096 floats | 1.459 → 1.482 ms (1.0×) | not run |
-| **SGEMM**, 1024 × 1024 matrices | 11.213 → 1.916 ms (5.9×) | not run |
-| **Softmax**, 16384 rows × 512 | 1.335 → 0.734 ms (1.8×) | not run |
-| **Histogram**, 16,777,216 bytes, 256 bins | 2.893 → 0.217 ms (13.3×) | not run |
+| **Reduction** | 16,777,216 floats | 0.843 → 0.636 ms (1.33×, 24.6% less time) |
+| **Matrix transpose** | 4096 × 4096 floats | 1.459 → 1.482 ms (0.98×, 1.6% more time) |
+| **SGEMM** | 1024 × 1024 matrices | 11.213 → 1.916 ms (5.85×, 82.9% less time) |
+| **Softmax** | 16384 rows × 512 | 1.335 → 0.734 ms (1.82×, 45.1% less time) |
+| **Histogram** | 16,777,216 bytes, 256 bins | 2.893 → 0.217 ms (13.33×, 92.5% less time) |
+
+No T4 hardware run is recorded. The dashed T4 roofline uses published specifications.
 <!-- headline:end -->
 
-The T4 column fills in after the [Kaggle notebook](cloud/README.md) has been run. Until then, nothing in
-this repo has been measured on an NVIDIA GPU.
+Only the endpoints have Metal ports. Input sizes differ by backend. The [results](docs/RESULTS.md) include simulated cycles and the [validation](docs/VALIDATION.md) explains disagreements with the Warp Lens model. Neither predicts elapsed time on a T4.
 
-## What's here
+## Start a lesson
 
-- **[`kernels/`](kernels)**: 20 versions in plain CUDA C++, one optimisation per file.
-- **Warp Lens** ([`warplens/`](warplens)): predicts coalescing, bank conflicts, divergence and occupancy
-  from a kernel's memory trace. It was [checked against GPGPU-Sim](docs/VALIDATION.md) on all 20 versions.
-- **[Dashboard](dashboard/index.html)**: every ladder, the validation and a roofline. Open the file in a
-  browser; it needs no server.
-- **Write-ups**: one per step, each with an exercise. Start with
-  [reduction](docs/reduction/v1_naive_atomic.md), [transpose](docs/transpose/v1_naive.md),
-  [SGEMM](docs/sgemm/v1_naive.md), [softmax](docs/softmax/v1_three_pass.md) or
-  [histogram](docs/histogram/v1_global_atomics.md).
-- [CUDA to Metal](docs/METAL.md), and [25 interview questions](docs/INTERVIEW.md).
+[Reduction](docs/reduction/v1_naive_atomic.md) · [Transpose](docs/transpose/v1_naive.md) · [SGEMM](docs/sgemm/v1_naive.md) · [Softmax](docs/softmax/v1_three_pass.md) · [Histogram](docs/histogram/v1_global_atomics.md)
 
-## Where the numbers come from
+The [CUDA sources](kernels) share a test harness. [Warp Lens](warplens) groups accesses from Python ports by warp. The [Metal guide](docs/METAL.md) maps the same operations to Apple GPUs. Try the [25 interview questions](docs/INTERVIEW.md) after the exercises.
 
-| Tag | Meaning |
-|---|---|
-| MEASURED | Timed on real hardware, with the device named |
-| SIMULATED | GPGPU-Sim with its `SM75_RTX2060` config (Turing, like the T4, but a smaller chip) |
-| MODELED | Computed by Warp Lens, or from published specifications |
+## Verify a checkout
 
-## Reproduce
+With uv, a C++17 compiler, Make and Node 22 or later, run the following commands. The browser suite uses local files.
 
-You need an Apple Silicon Mac, [uv](https://docs.astral.sh/uv/), and Docker for the simulator.
-
-```bash
-make setup
+```sh
+npm ci
+npx playwright install chromium
+make verify
 ```
 
-```bash
-make all
-```
-
-`make all` takes over an hour, nearly all of it simulation. [docs/REPRODUCE.md](docs/REPRODUCE.md)
-explains each step. To look at results without running anything:
-
-```bash
-uv run kcoach compare transpose
-```
+[Reproduction instructions](docs/REPRODUCE.md) cover optional Docker, CUDA and Mac checks and a [T4 notebook](docs/T4.md). `make all` replaces the local results. To try a small unsaved run, use `uv run --locked kcoach run histogram --backend lens --size 64`.

@@ -98,5 +98,5 @@ SIMD efficiency also drops, to 86%. The cause is `if (lane == 0) s[...] = ...`: 
 | Median time, Apple GPU | MEASURED | not run | not run |
 | Median time, T4 | MEASURED | not run | not run |
 
-MODELED by Warp Lens, sm_75; SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060; both at 1,048,576 floats. Apple GPU: Apple M4 (10-core GPU, macOS 27.3) at 16,777,216 floats; only the naive and best versions are ported. T4: not run yet. Registers and shared memory per kernel, from ptxas: 10 regs, 1,024 B → 14 regs, 32 B.
+MODELED by Warp Lens, sm_75 and SIMULATED by GPGPU-Sim c3eeb6d19016, config SM75_RTX2060 at 1,048,576 floats. Apple M4 (10-core GPU, macOS 27.3) measurements cover the first and last steps at 16,777,216 floats. No T4 run. Register and shared-memory use from ptxas was 10 regs, 1,024 B → 14 regs, 32 B.
 <!-- results:end -->

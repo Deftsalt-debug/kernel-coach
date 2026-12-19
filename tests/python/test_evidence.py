@@ -110,3 +110,20 @@ def test_do_not_mix_versions_from_different_devices(tmp_path, monkeypatch):
         results.require("metal", "histogram")
     results.update_versions("metal", "histogram", header, {last: original["versions"][last]})
     assert results.require("metal", "histogram")["versions"] == original["versions"]
+
+
+def test_t4_results_keep_their_own_sizes_and_replace_the_modeled_roof():
+    from dataclasses import replace
+
+    from kcoach import report
+
+    snapshot = replace(report.Snapshot.load(), t4=fake_t4())
+    payload = report.dashboard_data(snapshot)
+    assert payload["sources"]["t4"] == "Tesla T4"
+    roof = payload["roofline"]["roofs"][1]
+    assert roof["tag"] == "MEASURED" and roof["gbytes_per_s"] == 3
+    assert sum(p["machine"] == "T4" for p in payload["roofline"]["points"]) == 14
+    assert "T4 input | Measured on T4" in report.headline(snapshot)
+    for k in payload["kernels"]:
+        assert k["t4Size"] == k["simSize"]
+        assert all(v["t4"]["ms"] == 2 for v in k["versions"])

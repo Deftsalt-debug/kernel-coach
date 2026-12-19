@@ -4,7 +4,7 @@ from .. import evidence, storage
 from ..catalog import KERNELS, RESULTS
 
 PATH = RESULTS / "t4.json"
-NOT_RUN = "See cloud/README.md for the optional T4 run."
+NOT_RUN = "See docs/T4.md for the optional T4 run."
 
 
 def check(data: dict) -> None:

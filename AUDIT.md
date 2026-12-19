@@ -21,3 +21,7 @@ I inventoried all 130 tracked files. I checked the host contracts, traces, ports
 2. Validate host arguments, keep simulation output isolated and improve missing-counter errors. Protect cloud output and notebook workspaces. Keep real T4 and Nsight results explicitly pending.
 3. Build reports in memory, compare without modifying files and make the dashboard useful from a phone, keyboard or desktop offline. Keep exact values available. Consolidate duplicate planning notes and retain historical links.
 4. Exercise the C++ shim, Python package, CUDA compilation, Swift host, result validation and rendered dashboard. Add lint, type checks, wheel and browser coverage to branch CI. Use synthetic inputs for unavailable hardware. Do not trigger a paid run, upload results or replace the author's measurements during verification.
+
+## Documentation changes
+
+The [original plan](https://github.com/Deftsalt-debug/kernel-coach/blob/4eabd8afe9bae3a80c71a4b8cabfe2267bfc85dc/PLAN.md) and [progress diary](https://github.com/Deftsalt-debug/kernel-coach/blob/4eabd8afe9bae3a80c71a4b8cabfe2267bfc85dc/PROGRESS.md) describe earlier milestones. Their useful setup instructions and open hardware questions are now in [reproduction](docs/REPRODUCE.md) and [T4 collection](docs/T4.md). The [results](docs/RESULTS.md) replace the duplicate final report and preserve its caveats. No kernel, lesson, exercise or backend was removed.

@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from kcoach import report, results, validate
+from kcoach import report, results, storage, validate
 from kcoach.backends import metal, t4
 from kcoach.catalog import KERNELS, RESULTS, ROOT
 
@@ -49,23 +49,19 @@ def test_every_disagreement_has_a_cause():
                 assert r["agrees"] or r["cause"] in validate.CAUSES, f"{kernel}/{version}: {r['metric']} is unexplained"
 
 
-def test_derived_files_are_up_to_date():
-    """Docs, README and dashboard must match results/ and kernels/; `kcoach report` refreshes them."""
-    fixed = [
-        ROOT / "dashboard/index.html",
+def test_derived_files_are_up_to_date(monkeypatch):
+    """Run the freshness check without touching a file, even under a parallel test runner."""
+    monkeypatch.setattr(storage, "write", lambda *_: pytest.fail("freshness check wrote to the checkout"))
+    rendered = report.render()
+    assert len(rendered) == 5 + sum(len(k.versions) for k in KERNELS.values())
+    assert set(rendered) >= {
+        report.INDEX,
         ROOT / "README.md",
-        ROOT / "FINAL.md",
+        ROOT / "docs/RESULTS.md",
         ROOT / "docs/VALIDATION.md",
         validate.PATH,
-    ]
-    paths = [*fixed, *sorted((ROOT / "docs").glob("*/v*.md"))]
-    before = {p: p.read_text() for p in paths}
-    assert len(paths) == len(fixed) + sum(len(k.versions) for k in KERNELS.values())
-    report.build()
-    stale = [str(p.relative_to(ROOT)) for p in paths if p.read_text() != before[p]]
-    for p, text in before.items():
-        p.write_text(text)
-    assert not stale
+    }
+    assert report.changed(rendered) == []
 
 
 def test_results_hold_no_raw_simulator_output():
