@@ -1,9 +1,8 @@
 """SIMT replay and end-to-end tracing on kernels whose warp behaviour is known."""
 
 import numpy as np
-from numba import cuda
 
-import kcoach.ports  # noqa: F401  (switches numba to its CUDA simulator)
+from kcoach.ports import cuda
 from warplens.simt import FlowGraph, replay
 from warplens.trace import Tracer
 

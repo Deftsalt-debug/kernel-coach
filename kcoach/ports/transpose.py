@@ -1,6 +1,8 @@
 import numpy as np
 from numba import cuda
 
+from . import Launch
+
 TILE = 32
 
 
@@ -34,8 +36,7 @@ def _launcher(kernel):
         tiles = p.size // TILE
         kernel[(tiles, tiles), (TILE, TILE)](wrap("in", p.inputs["in"]), wrap("out", p.outputs["out"]), p.size)
 
-    launch.functions = (kernel,)
-    return launch
+    return Launch(launch, (kernel,))
 
 
 VERSIONS = {

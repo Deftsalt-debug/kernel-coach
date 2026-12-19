@@ -3,6 +3,8 @@ import math
 import numpy as np
 from numba import cuda
 
+from . import Launch
+
 COLS = 512
 BLOCK = 256
 WARP = 32
@@ -129,12 +131,8 @@ def launch_v3(p, wrap):
     softmax_v3[p.size // ROWS_PER_BLOCK, BLOCK](wrap("x", p.inputs["x"]), wrap("y", p.outputs["y"]))
 
 
-launch_v1.functions = (row_max, row_sum, row_scale)
-launch_v2.functions = (softmax_v2, merge)
-launch_v3.functions = (softmax_v3, merge)
-
 VERSIONS = {
-    "v1_three_pass": launch_v1,
-    "v2_online_fused": launch_v2,
-    "v3_warp_per_row": launch_v3,
+    "v1_three_pass": Launch(launch_v1, (row_max, row_sum, row_scale)),
+    "v2_online_fused": Launch(launch_v2, (softmax_v2, merge)),
+    "v3_warp_per_row": Launch(launch_v3, (softmax_v3, merge)),
 }
