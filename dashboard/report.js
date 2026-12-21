@@ -35,6 +35,24 @@ const percent = (x) => `${(x * 100).toFixed(1)}%`;
 const stepNumber = (x) => String(x + 1).padStart(2, '0');
 /** @param {number} x */
 const timeMs = (x) => `${x >= 0.001 ? x.toFixed(3) : x.toPrecision(3)} ms`;
+/** @type {Metric} */
+const macTime = {
+  name: 'Mac median time',
+  group: 'Measured',
+  device: 'mac',
+  read: (v) => v.mac?.ms,
+  format: timeMs,
+  note: 'Only the first and last versions have Metal ports. A shorter time means a faster run.',
+};
+/** @type {Metric} */
+const t4Time = {
+  name: 'T4 median time',
+  group: 'Measured',
+  device: 't4',
+  read: (v) => v.t4?.ms,
+  format: timeMs,
+  note: 'Elapsed time from CUDA events on a T4.',
+};
 /** @type {Metric[]} */
 const metrics = [
   {
@@ -63,6 +81,7 @@ const metrics = [
     group: 'Simulated',
     read: (v) => v.sim.occupancy,
     format: percent,
+    comparison: 'percentage-points',
     note: 'Share of warp slots in use on active streaming multiprocessors.',
   },
   {
@@ -77,6 +96,7 @@ const metrics = [
     group: 'Simulated',
     read: (v) => v.sim.l1,
     format: percent,
+    comparison: 'percentage-points',
     note: 'Share of accesses that hit the first-level cache.',
   },
   {
@@ -84,6 +104,7 @@ const metrics = [
     group: 'Simulated',
     read: (v) => v.sim.l2,
     format: percent,
+    comparison: 'percentage-points',
     note: 'Share of accesses that hit the second-level cache.',
   },
   {
@@ -112,6 +133,7 @@ const metrics = [
     group: 'Modeled',
     read: (v) => v.lens.simd,
     format: percent,
+    comparison: 'percentage-points',
     note: 'Fraction of active lanes, weighting each source line equally.',
   },
   {
@@ -119,24 +141,12 @@ const metrics = [
     group: 'Modeled',
     read: (v) => v.lens.occupancy,
     format: percent,
+    comparison: 'percentage-points',
     note: 'Minimum predicted occupancy across launches, given the kernel resources.',
   },
-  {
-    name: 'Mac median time',
-    group: 'Measured',
-    read: (v) => v.mac?.ms,
-    format: timeMs,
-    note: 'Only the first and last versions have Metal ports. A shorter time means a faster run.',
-  },
+  macTime,
 ];
-if (source.t4)
-  metrics.push({
-    name: 'T4 median time',
-    group: 'Measured',
-    read: (v) => v.t4?.ms,
-    format: timeMs,
-    note: 'Elapsed time from CUDA events on a T4.',
-  });
+if (source.t4) metrics.push(t4Time);
 
 let metricIndex = 0;
 let stepIndex = 0;
@@ -223,7 +233,7 @@ function changeLabel(metric, i) {
   const delta = after - before;
   if (!delta) return 'Unchanged';
   const sign = delta > 0 ? '+' : '−';
-  if (metric.format === percent) {
+  if (metric.comparison === 'percentage-points') {
     const points = Math.abs(delta) * 100;
     return sign + (points < 0.01 ? '<0.01' : amount(+points.toFixed(2))) + ' pp';
   }
@@ -243,8 +253,10 @@ function rememberStep() {
   const params = new URLSearchParams();
   if (stepIndex) params.set('step', String(stepIndex + 1));
   if (referenceIndex >= 0) params.set('from', String(referenceIndex + 1));
-  if (metricIndex) params.set('metric', String(metricIndex + 1));
-  const href = '#' + kernel.name + (params.size ? '?' + params.toString() : '');
+  // A bare kernel link carries over the current metric. A history entry must
+  // instead describe the original selection, including the default Cycles.
+  params.set('metric', String(metricIndex + 1));
+  const href = '#' + kernel.name + '?' + params.toString();
   element('kernels-link').setAttribute('href', href);
   try {
     history.replaceState(null, '', href);
@@ -261,12 +273,7 @@ function choice(value, length, fallback) {
 
 function comparison() {
   const metric = metrics[metricIndex];
-  const size =
-    metric.group === 'Measured'
-      ? metric.name.startsWith('T4')
-        ? kernel.t4Size
-        : kernel.macSize
-      : kernel.simSize;
+  const size = metric.device === 't4' ? kernel.t4Size : metric.device === 'mac' ? kernel.macSize : kernel.simSize;
   const values = kernel.versions.map(metric.read);
   const max = Math.max(...values.map((x) => x ?? 0));
   let guide = '';
@@ -274,7 +281,7 @@ function comparison() {
     const start = values[referenceIndex];
     if (start == null)
       guide = `Step ${stepNumber(referenceIndex)} has no result for this metric. Choose a recorded reference to see changes.`;
-    else if (metric.format === percent) guide = 'Changes are in percentage points (pp).';
+    else if (metric.comparison === 'percentage-points') guide = 'Changes are in percentage points (pp).';
     else if (start === 0) guide = 'The reference is zero. Changes use the original units.';
     else guide = `Changes are relative to step ${stepNumber(referenceIndex)}.`;
   }
@@ -347,7 +354,7 @@ function showStep() {
     ${summary ? `<p class="change-guide">${summary}</p>` : ''}
     </div>
     <h4>${tag('Measured')}</h4>
-    <dl>${timing('Mac median', step.mac, 'No Metal port', difference(metrics[12], stepIndex))}${timing('T4 median', step.t4, 'Not run', source.t4 ? difference(metrics[13], stepIndex) : '')}</dl>
+    <dl>${timing('Mac median', step.mac, 'No Metal port', difference(macTime, stepIndex))}${timing('T4 median', step.t4, 'Not run', source.t4 ? difference(t4Time, stepIndex) : '')}</dl>
     <h4>${tag('Simulated')}</h4>
     <dl>${extra.slice(0, 2).join('')}${pair('Busy SMs', amount(sim.busy_sms))}${extra.slice(2, 8).join('')}</dl>
     <h4>${tag('Modeled')}</h4>

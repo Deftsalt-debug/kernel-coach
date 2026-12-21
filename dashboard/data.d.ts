@@ -74,6 +74,8 @@ export interface Snapshot {
 }
 
 export interface Metric {
+  comparison?: 'percentage-points';
+  device?: 'mac' | 't4';
   name: string;
   group: 'Measured' | 'Simulated' | 'Modeled';
   read: (row: Step) => number | null | undefined;

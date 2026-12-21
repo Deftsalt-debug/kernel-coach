@@ -322,3 +322,17 @@ test('reference comparisons fit every kernel and leave the numerical series inta
     }
   }
 });
+
+test('browser history restores the first metric after changing it on another kernel', async ({ report: page }) => {
+  const select = page.locator('#metric');
+  await expect(select).toHaveValue('0');
+  await page.locator('.ladders a[href="#transpose"]').click();
+  await expect(page.locator('h1')).toHaveText('Matrix transpose');
+  await select.selectOption({ label: 'Mac median time' });
+  await page.goBack();
+  await expect(page.locator('h1')).toHaveText('Reduction');
+  await expect(select).toHaveValue('0', { timeout: 2000 });
+  await page.goForward();
+  await expect(page.locator('h1')).toHaveText('Matrix transpose');
+  await expect(select.locator('option:checked')).toHaveText('Mac median time');
+});
