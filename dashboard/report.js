@@ -140,6 +140,7 @@ if (source.t4)
 
 let metricIndex = 0;
 let stepIndex = 0;
+let referenceIndex = -1;
 let kernel = data.kernels[0];
 
 /** @param {string} group */
@@ -197,6 +198,67 @@ function metricMenu() {
   return `<label class="picker"><span class="sr">Comparison metric</span><select id="metric">${options}</select></label>`;
 }
 
+function referenceMenu() {
+  const options = kernel.versions
+    .map(
+      (step, i) =>
+        `<option value="${i}" ${i === referenceIndex ? 'selected' : ''}>${stepNumber(i)} · ${escapeText(step.title)}</option>`,
+    )
+    .join('');
+  return `<div class="reference-row">
+    <label for="reference">Compare with</label>
+    <span class="picker"><select id="reference"><option value="-1">No reference</option>${options}</select></span>
+  </div>`;
+}
+
+// Ratios here always compare the same counter, input and backend.
+// Fractions use percentage points. A zero reference has no relative change.
+/** @param {Metric} metric @param {number} i */
+function changeLabel(metric, i) {
+  if (referenceIndex < 0) return '';
+  const before = metric.read(kernel.versions[referenceIndex]);
+  const after = metric.read(kernel.versions[i]);
+  if (before == null || after == null) return '';
+  if (i === referenceIndex) return 'Reference';
+  const delta = after - before;
+  if (!delta) return 'Unchanged';
+  const sign = delta > 0 ? '+' : '−';
+  if (metric.format === percent) {
+    const points = Math.abs(delta) * 100;
+    return sign + (points < 0.01 ? '<0.01' : amount(+points.toFixed(2))) + ' pp';
+  }
+  if (before === 0) return sign + metric.format(Math.abs(delta)) + ' from 0';
+  const ratio = Math.abs(delta / before);
+  return sign + (ratio < 0.001 ? '<0.1%' : percent(ratio));
+}
+
+/** @param {Metric} metric @param {number} i */
+function difference(metric, i) {
+  const label = changeLabel(metric, i);
+  return label ? `<span class="delta">${escapeText(label)}</span>` : '';
+}
+
+/** Keep links useful when the self-contained file is reopened. */
+function rememberStep() {
+  const params = new URLSearchParams();
+  if (stepIndex) params.set('step', String(stepIndex + 1));
+  if (referenceIndex >= 0) params.set('from', String(referenceIndex + 1));
+  if (metricIndex) params.set('metric', String(metricIndex + 1));
+  const href = '#' + kernel.name + (params.size ? '?' + params.toString() : '');
+  element('kernels-link').setAttribute('href', href);
+  try {
+    history.replaceState(null, '', href);
+  } catch {
+    // Some local document viewers restrict history. Reading still works there.
+  }
+}
+
+/** @param {string | null} value @param {number} length @param {number} fallback */
+function choice(value, length, fallback) {
+  if (value == null || !/^[1-9]\d*$/.test(value)) return fallback;
+  return Number(value) <= length ? Number(value) - 1 : fallback;
+}
+
 function comparison() {
   const metric = metrics[metricIndex];
   const size =
@@ -207,7 +269,17 @@ function comparison() {
       : kernel.simSize;
   const values = kernel.versions.map(metric.read);
   const max = Math.max(...values.map((x) => x ?? 0));
+  let guide = '';
+  if (referenceIndex >= 0) {
+    const start = values[referenceIndex];
+    if (start == null)
+      guide = `Step ${stepNumber(referenceIndex)} has no result for this metric. Choose a recorded reference to see changes.`;
+    else if (metric.format === percent) guide = 'Changes are in percentage points (pp).';
+    else if (start === 0) guide = 'The reference is zero. Changes use the original units.';
+    else guide = `Changes are relative to step ${stepNumber(referenceIndex)}.`;
+  }
   return `<div class="meta">${tag(metric.group)} <span>${escapeText(size ?? '')}</span></div>
+    ${guide ? `<p class="change-guide" role="status">${escapeText(guide)}</p>` : ''}
     <div class="steps">${kernel.versions
       .map((step, i) => {
         const v = values[i];
@@ -217,7 +289,7 @@ function comparison() {
       <span class="index">${stepNumber(i)}</span>
       <span class="name">${escapeText(step.title)}</span>
       <span class="track" aria-hidden="true"><span style="--fraction:${fraction}"></span></span>
-      <span class="measure">${label}</span></button>`;
+      <span class="measure">${label}${difference(metric, i)}</span></button>`;
       })
       .join('')}</div>
     <p class="note">${metric.note}</p>`;
@@ -229,8 +301,7 @@ function hardware(item, key) {
     end = item.versions[item.versions.length - 1][key];
   if (!start || !end) return '';
   const ratio = (end.ms - start.ms) / start.ms;
-  const summary =
-    ratio === 0 ? 'Same median' : `${percent(Math.abs(ratio))} ${ratio < 0 ? 'less' : 'more'} time`;
+  const summary = ratio === 0 ? 'Same median' : `${percent(Math.abs(ratio))} ${ratio < 0 ? 'less' : 'more'} time`;
   return `<section class="endpoints">
     <div class="meta">${tag('Measured')} <span>${escapeText((key === 'mac' ? item.macSize : item.t4Size) ?? '')}</span></div>
     <h3>${key === 'mac' ? 'Mac' : 'T4'} median time</h3>
@@ -246,10 +317,10 @@ function pair(name, value) {
 }
 
 /** @param {string} name @param {Timing|undefined} sample @param {string} fallback */
-function timing(name, sample, fallback) {
+function timing(name, sample, fallback, change = '') {
   if (!sample) return pair(name, fallback);
   return (
-    pair(name, timeMs(sample.ms)) +
+    pair(name, timeMs(sample.ms) + change) +
     pair(`Range · ${sample.reps} runs`, `${timeMs(sample.min)} – ${timeMs(sample.max)}`)
   );
 }
@@ -259,17 +330,24 @@ function showStep() {
     sim = step.sim;
   const extra = metrics.slice(0, 12).map((m) => {
     const value = m.read(step);
-    return pair(m.name, value == null ? 'Unavailable' : m.format(value));
+    return pair(m.name, value == null ? 'Unavailable' : m.format(value) + difference(m, stepIndex));
   });
   const panel = element('detail');
+  const reference = kernel.versions[referenceIndex];
+  const summary = !reference
+    ? ''
+    : reference === step
+      ? 'This step is the reference. Select another step to see changes.'
+      : `Changes from ${stepNumber(referenceIndex)} · ${escapeText(reference.title)}. Rates use percentage points (pp). Only recorded pairs are compared.`;
   panel.innerHTML = `<div class="detail-title">
     <div class="eyebrow">Step ${stepNumber(stepIndex)} / ${kernel.versions.length}</div>
     <h3 id="step-name">${escapeText(step.title)}</h3>
     <div class="lesson-actions"><button class="lesson" id="study" aria-haspopup="dialog">Read the lesson →</button>
     <a href="${escapeText(step.doc)}">Markdown ↗</a></div>
+    ${summary ? `<p class="change-guide">${summary}</p>` : ''}
     </div>
     <h4>${tag('Measured')}</h4>
-    <dl>${timing('Mac median', step.mac, 'No Metal port')}${timing('T4 median', step.t4, 'Not run')}</dl>
+    <dl>${timing('Mac median', step.mac, 'No Metal port', difference(metrics[12], stepIndex))}${timing('T4 median', step.t4, 'Not run', source.t4 ? difference(metrics[13], stepIndex) : '')}</dl>
     <h4>${tag('Simulated')}</h4>
     <dl>${extra.slice(0, 2).join('')}${pair('Busy SMs', amount(sim.busy_sms))}${extra.slice(2, 8).join('')}</dl>
     <h4>${tag('Modeled')}</h4>
@@ -292,9 +370,8 @@ function showChart() {
   chart.querySelectorAll('button').forEach((button, i) => {
     button.onclick = () => {
       stepIndex = i;
-      chart
-        .querySelectorAll('button')
-        .forEach((b, j) => b.setAttribute('aria-pressed', String(stepIndex === j)));
+      rememberStep();
+      chart.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', String(stepIndex === j)));
       showStep();
       if (narrow.matches) {
         element('detail').focus({ preventScroll: true });
@@ -312,6 +389,7 @@ function showKernel() {
     `<div class="wrap workspace">
     <section aria-labelledby="compare">
       <div class="title-row"><h2 id="compare">Compare steps</h2>${metricMenu()}</div>
+      ${referenceMenu()}
       <div id="chart"></div>
       ${hardware(kernel, 'mac')}${hardware(kernel, 't4')}
     </section>
@@ -319,10 +397,19 @@ function showKernel() {
     <section id="detail" tabindex="-1" aria-labelledby="step-name"></section>
     <a class="next" href="#${next.name}">Next kernel <strong>${escapeText(next.title)} →</strong></a>
   </div>`;
+  const reference = element('reference');
+  if (reference instanceof HTMLSelectElement)
+    reference.onchange = () => {
+      referenceIndex = Number(reference.value);
+      rememberStep();
+      showChart();
+      showStep();
+    };
   const picker = element('metric');
   if (picker instanceof HTMLSelectElement)
     picker.onchange = () => {
       metricIndex = Number(picker.value);
+      rememberStep();
       showChart();
     };
   showChart();
@@ -330,13 +417,20 @@ function showKernel() {
 }
 
 function renderPage() {
-  const hash = location.hash.slice(1);
+  const [hash, query] = location.hash.slice(1).split('?');
   const view = hash === 'agreement' || hash === 'roof' ? hash : 'kernels';
   const requested = data.kernels.find((k) => k.name === hash);
   if (view === 'kernels') {
-    if (requested !== kernel) stepIndex = 0;
     kernel = requested ?? data.kernels[0];
-    element('kernels-link').setAttribute('href', '#' + kernel.name);
+    const params = new URLSearchParams(requested ? query : '');
+    stepIndex = choice(params.get('step'), kernel.versions.length, 0);
+    referenceIndex = choice(params.get('from'), kernel.versions.length, -1);
+    metricIndex = choice(
+      params.get('metric'),
+      metrics.length,
+      query === undefined && requested ? metricIndex : 0,
+    );
+    rememberStep();
     showKernel();
   } else if (view === 'agreement') {
     window.showAnalysis();

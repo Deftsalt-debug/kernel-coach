@@ -10,6 +10,8 @@ uv run --locked kcoach compare transpose
 uv run --locked kcoach report --check
 ```
 
+Use **Compare with** to pick a reference within a kernel. Each change compares the same input, metric and backend. Rates show percentage points (pp). A zero reference shows an absolute change and missing measurements stay blank in the comparison. The address keeps the chosen step, reference and metric so you can reopen the view offline. For example, [compare reduction steps 1 and 5](dashboard/index.html#reduction?step=5&from=1).
+
 ## First and last versions
 
 <!-- headline:begin -->

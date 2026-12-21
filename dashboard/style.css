@@ -1456,3 +1456,68 @@ body:has(dialog[open]) {
 #reader .code-block {
   border-bottom: 1px solid var(--hair);
 }
+
+/* Compare like-for-like counters while keeping the chart and inspector aligned. */
+.reference-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 18px;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.reference-row .picker {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+.reference-row select {
+  width: 100%;
+  text-overflow: ellipsis;
+  font-size: 15px;
+}
+.change-guide {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 8px;
+}
+.delta {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font: 500 13px/1.45 var(--mono);
+}
+.step[aria-pressed='true'] .delta {
+  color: var(--green);
+}
+.mast .brand, .lesson-actions a, .lesson-actions button, footer a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+.eyebrow, .tag {
+  font-size: 13px;
+  letter-spacing: .05em;
+}
+@media (max-width: 760px) {
+  .reference-row {
+    gap: 5px 12px;
+    margin-top: 12px;
+  }
+  .reference-row .picker {
+    flex-basis: 165px;
+  }
+  .reference-row select {
+    font-size: 16px;
+    padding-inline: 10px 30px;
+  }
+  .reference-row .picker::after {
+    right: 13px;
+  }
+  .measure .delta {
+    font-size: 13px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

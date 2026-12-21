@@ -80,9 +80,7 @@ test('every step links to a real lesson and displays its own counters', async ({
   expect(links.size).toBe(20);
 });
 
-test('switching metrics keeps the selected step and distinguishes missing hardware', async ({
-  report: page,
-}) => {
+test('switching metrics keeps the selected step and distinguishes missing hardware', async ({ report: page }) => {
   const select = page.getByRole('combobox', { name: 'Comparison metric' });
   const step = page.locator('.step').nth(1);
   await step.focus();
@@ -128,9 +126,7 @@ test('navigate with the keyboard, follow browser history and return from a sourc
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
 
-test('model checks preserve every comparison and each explanation after filtering', async ({
-  report: page,
-}) => {
+test('model checks preserve every comparison and each explanation after filtering', async ({ report: page }) => {
   const { agreement } = await snapshot(page);
   const all = Object.values(agreement.kernels).flatMap((k) => Object.values(k).flat());
   await page.goto(pageURL + '#agreement');
@@ -211,6 +207,8 @@ test('scan all views, the dialog and expanded explanations for accessibility iss
   await page.getByRole('button', { name: 'Data sources' }).click();
   await inspect('source dialog');
   await page.keyboard.press('Escape');
+  await page.locator('#reference').selectOption('1');
+  await inspect('reference comparison');
   await page.locator('#study').click();
   await page.locator('#reader .exercise summary').click();
   await inspect('lesson with answer');
@@ -257,6 +255,70 @@ test('read all twenty lessons offline and reveal answers without losing the sele
       await page.keyboard.press('Escape');
       await expect(open).toBeFocused();
       await expect(page.locator('#step-name')).toHaveText(item.title);
+    }
+  }
+});
+
+test('a same-kernel reference round-trips offline and distinguishes rates, zero and missing values', async ({
+  report: page,
+}) => {
+  const data = await snapshot(page);
+  const reference = page.getByRole('combobox', { name: 'Compare with' });
+  const metric = page.getByRole('combobox', { name: 'Comparison metric' });
+  const rows = page.locator('.steps .step');
+  await reference.selectOption('0');
+  await expect(rows.first().locator('.delta')).toHaveText('Reference');
+  const first = data.kernels[0].versions[0],
+    last = data.kernels[0].versions.at(-1)!;
+  const difference = (100 * (1 - last.sim.cycles / first.sim.cycles)).toFixed(1);
+  await expect(rows.last().locator('.delta')).toHaveText('−' + difference + '%');
+  await metric.selectOption({ label: 'Bank-conflict cycles' });
+  await expect(rows.nth(1).locator('.delta')).toHaveText('+430,080 from 0');
+  await expect(rows.last().locator('.delta')).toHaveText('Unchanged');
+  await metric.selectOption({ label: 'Achieved occupancy' });
+  await expect(rows.last().locator('.delta')).toHaveText(/pp$/);
+  await metric.selectOption({ label: 'Mac median time' });
+  await expect(rows.nth(1).locator('.delta')).toHaveCount(0);
+  await rows.last().click();
+  await expect(page.locator('#detail .change-guide')).toContainText(first.title);
+  await page.reload();
+  await expect(reference).toHaveValue('0');
+  await expect(metric.locator('option:checked')).toHaveText('Mac median time');
+  await expect(page.locator('#step-name')).toHaveText(last.title);
+  await expect(rows.last().locator('.delta')).toHaveText(
+    '−' + (100 * (1 - last.mac!.ms / first.mac!.ms)).toFixed(1) + '%',
+  );
+  await reference.selectOption('1');
+  await expect(page.locator('#chart .change-guide')).toContainText('Choose a recorded reference');
+  await expect(page.locator('#chart .delta')).toHaveCount(0);
+  await page.locator('.ladders a[href="#transpose"]').click();
+  await expect(reference).toHaveValue('-1');
+  await expect(page.locator('#detail .delta')).toHaveCount(0);
+  await page.goBack();
+  await expect(reference).toHaveValue('1');
+  await expect(page.locator('#step-name')).toHaveText(last.title);
+  await reference.selectOption('-1');
+  await expect(page.locator('.delta')).toHaveCount(0);
+  await page.goto(pageURL + '#transpose?step=0xff&from=-1&metric=%3Cspan%3E');
+  await expect(reference).toHaveValue('-1');
+  await expect(rows.first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(metric).toHaveValue('0');
+  await bounds(page);
+});
+
+test('reference comparisons fit every kernel and leave the numerical series intact', async ({ report: page }) => {
+  const data = await snapshot(page);
+  await page.setViewportSize({ width: 320, height: 660 });
+  for (const k of data.kernels) {
+    await page.goto(pageURL + '#' + k.name + '?step=1&from=1&metric=1');
+    const values = page.locator('.steps .measure');
+    await expect(values).toHaveCount(k.versions.length);
+    for (const [i, row] of k.versions.entries())
+      await expect(values.nth(i)).toContainText(row.sim.cycles.toLocaleString('en-US'));
+    for (const index of [0, 3, 7, 9, 12]) {
+      await page.locator('#metric').selectOption(String(index));
+      await bounds(page);
+      expect(await page.locator('main').innerText()).not.toMatch(/NaN|Infinity|undefined/);
     }
   }
 });
