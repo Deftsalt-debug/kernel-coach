@@ -139,3 +139,12 @@ def test_access_shape_and_resource_limits():
     for threads, registers, shared in ((0, 0, 0), (-1, 0, 0), (32, -1, 0), (32, 1, -4)):
         with pytest.raises(ValueError, match="resource"):
             model.occupancy(ARCHES["sm_75"], threads, registers, shared)
+
+
+def test_atomic_rows_are_independent_and_preserve_large_addresses():
+    rows = np.full((3, 32), IDLE, dtype=np.int64)
+    base = 2**55
+    rows[0, :5] = [base, base + 4, base + 32, base + 32, -2]
+    rows[2, :] = base
+    np.testing.assert_array_equal(model.atomic_requests(rows), [3, 0, 32])
+    assert model.atomic_requests(rows[:0]).shape == (0,)
