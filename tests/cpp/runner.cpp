@@ -157,6 +157,10 @@ int main() {
                 failures += rc != 0;
                 ++runs;
                 if (rc) std::printf("FAIL %s/%s size=%d %s\n", e.kernel.c_str(), e.version.c_str(), size, desc ? "descending" : "ascending");
+#ifdef KC_MUTANT
+                // The negative test needs one counterexample. The normal runner checks every size and order.
+                if (rc) return 1;
+#endif
             }
         }
         if (failures == before) std::printf("ok   %s/%s\n", e.kernel.c_str(), e.version.c_str());

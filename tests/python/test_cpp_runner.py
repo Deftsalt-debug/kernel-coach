@@ -1,9 +1,12 @@
 """The C++ runner must fail when a kernel is broken. Delete each barrier in turn and check that it does."""
 
+import hashlib
 import os
 import re
 import shutil
 import subprocess
+import tempfile
+from pathlib import Path
 
 import pytest
 
@@ -22,25 +25,80 @@ MUTANTS = [
 ]
 
 
+def build_inputs() -> bytes:
+    """Fingerprint the toolchain and headers shared by the mutation tests once per worker."""
+    key = hashlib.sha256(subprocess.check_output([CXX, "--version"]))
+    # Resolve the runner's system headers (including the C++ standard library) with the active compiler.
+    key.update(subprocess.check_output([CXX, *FLAGS, "-DKC_MUTANT", "-E", str(CPP / "runner.cpp")]))
+    # The kernels also include their own host.h files. Cover the same local headers as tests/cpp/Makefile.
+    for header in sorted([*(CPP / "shim").glob("*.h"), *(ROOT / "kernels").glob("*/*.h")]):
+        key.update(os.fsencode(header))
+        key.update(hashlib.sha256(header.read_bytes()).digest())
+    return key.digest()
+
+
+def compile_cached(cache: Path, inputs: bytes, source: str, *args: str) -> Path:
+    """Cache the executable or object, never the outcome of running it."""
+    command = [CXX, *FLAGS, *args, "-x", "c++", "-"]
+    # The link command includes the runner's input digest in the object filename.
+    key = hashlib.sha256(inputs + os.fsencode(repr(command)) + source.encode()).hexdigest()
+    target = cache / key
+    if not target.exists():
+        # xdist workers can compile the same runner. Publish only complete files.
+        with tempfile.TemporaryDirectory(dir=cache) as tmp:
+            output = Path(tmp) / "build"
+            subprocess.run([*command, "-o", str(output)], input=source.encode(), check=True)
+            output.replace(target)
+    return target
+
+
 @pytest.fixture(scope="session")
-def runner_object(tmp_path_factory):
+def runner_object(pytestconfig, tmp_path_factory):
     if shutil.which(CXX) is None:
         pytest.skip("no C++ compiler")
-    out = tmp_path_factory.mktemp("cpp") / "runner.o"
-    subprocess.run([CXX, *FLAGS, "-c", str(CPP / "runner.cpp"), "-o", str(out)], check=True)
-    return out
+    provider = getattr(pytestconfig, "cache", None)
+    try:
+        cache = provider.mkdir("cpp") if provider else tmp_path_factory.mktemp("cpp")
+    except OSError:
+        cache = tmp_path_factory.mktemp("cpp")
+    inputs = build_inputs()
+    runner = compile_cached(cache, inputs, (CPP / "runner.cpp").read_text(), "-c", "-DKC_MUTANT")
+    return cache, inputs, runner
 
 
 @pytest.mark.parametrize(("path", "index"), MUTANTS)
-def test_removing_a_barrier_is_caught(path, index, runner_object, tmp_path):
+def test_removing_a_barrier_is_caught(path, index, runner_object):
     source = path.read_text()
     m = list(BARRIER.finditer(source))[index]
-    (tmp_path / "mutant.cpp").write_text(translate(source[: m.start()] + source[m.end() :]))
-    binary = tmp_path / "mutant"
-    command = [CXX, *FLAGS, f"-I{path.parent}", str(tmp_path / "mutant.cpp"), str(runner_object), "-o", str(binary)]
-    subprocess.run(command, check=True)
+    mutant = translate(source[: m.start()] + source[m.end() :])
+    cache, inputs, runner = runner_object
+    binary = compile_cached(cache, inputs, mutant, f"-I{path.parent}", str(runner))
     result = subprocess.run([str(binary)], capture_output=True, text=True)
-    assert result.returncode != 0, "the runner passed a kernel with a missing barrier"
+    assert result.returncode == 1 and f"FAIL {path.parent.name}/{path.stem} size=" in result.stdout, result
+
+
+def test_build_cache_keys_and_failed_compiles(tmp_path, monkeypatch):
+    def compile_stub(command, *, input, check):
+        # The output can exist before the compiler reports an error.
+        Path(command[-1]).write_bytes(input)
+        if input == b"broken":
+            raise subprocess.CalledProcessError(1, command)
+
+    monkeypatch.setattr(subprocess, "run", compile_stub)
+    first = compile_cached(tmp_path, b"headers", "source")
+    assert first.read_bytes() == b"source"
+    assert compile_cached(tmp_path, b"headers", "changed") != first
+    assert compile_cached(tmp_path, b"new headers", "source") != first
+    assert compile_cached(tmp_path, b"headers", "source", "-DNEW") != first
+    with pytest.raises(subprocess.CalledProcessError):
+        compile_cached(tmp_path, b"headers", "broken")
+    assert len(list(tmp_path.iterdir())) == 4
+
+    def unexpected_build(*args, **kwargs):
+        pytest.fail("cache hit should not invoke the compiler")
+
+    monkeypatch.setattr(subprocess, "run", unexpected_build)
+    assert compile_cached(tmp_path, b"headers", "source") == first
 
 
 def test_launch_syntax_translation():
