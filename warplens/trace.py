@@ -187,9 +187,14 @@ class _Manager(_kernel.BlockManager):
         tracer = Module.tracer
         self.kc_shared = _Shared(tracer)
         self.kc_threads: list[_Lane] = []
-        super().run(grid_point, *args)
-        if tracer is not None:
-            tracer._finish_block(sorted(self.kc_threads, key=lambda t: t.thread_id))
+        try:
+            super().run(grid_point, *args)
+            if tracer is not None:
+                self.kc_threads.sort(key=lambda t: t.thread_id)
+                tracer._finish_block(self.kc_threads)
+        finally:
+            # Each lane points back to this manager. Release the block's trace immediately.
+            self.kc_threads.clear()
 
 
 _kernel.FakeCUDAModule = Module

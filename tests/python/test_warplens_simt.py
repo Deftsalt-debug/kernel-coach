@@ -83,3 +83,21 @@ def test_tracing_measures_divergence():
     assert t.divergent_warps == 1
     # Four lines are issued: t, if, the guarded store with 16 lanes, and the last store.
     assert (t.warp_lines, t.lane_lines) == (4, 3 * 32 + 16)
+
+
+def test_completed_blocks_release_their_lane_histories(monkeypatch):
+    tracer = Tracer(strided)
+    finish = tracer._finish_block
+    managers = []
+
+    def record(threads):
+        managers.append(threads[0]._manager)
+        finish(threads)
+
+    monkeypatch.setattr(tracer, "_finish_block", record)
+    x, out = np.arange(32, dtype=np.float32), np.zeros(32, np.float32)
+    with tracer:
+        strided[2, 32](tracer.wrap("x", x), tracer.wrap("out", out), 1)
+    assert len(managers) == tracer.trace.blocks == 2
+    assert all(not manager.kc_threads for manager in managers)
+    assert sites(tracer.trace)["load", "x"].lanes == 64

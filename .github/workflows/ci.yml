@@ -1,6 +1,12 @@
 name: CI
 
-on: [push, pull_request]
+on:
+  push:
+    # PR branches run the merge check once. Other branches keep pre-PR checks.
+    branches-ignore: ['codex/**', 'dependabot/**', 'pr/**']
+    tags: ['**']
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -63,7 +69,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run verify
 
   metal:

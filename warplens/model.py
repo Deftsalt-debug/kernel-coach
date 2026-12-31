@@ -4,6 +4,7 @@ A *warp access* is one memory instruction executed by one warp. It is a row of 3
 with INACTIVE in the lanes that did not take part. Every function accepts a matrix of such rows.
 """
 
+from collections import Counter
 from dataclasses import dataclass
 
 import numpy as np
@@ -56,11 +57,14 @@ def atomic_requests(addresses) -> np.ndarray:
     a = _rows(addresses)
     out = np.zeros(len(a), dtype=np.int64)
     for r, row in enumerate(a):
-        words, lanes = np.unique(row[row >= 0], return_counts=True)
+        # A row has just 32 addresses. Count them directly without sorting a new array.
+        counts = Counter(row.tolist())
         worst: dict[int, int] = {}
-        for word, n in zip(words, lanes, strict=True):
-            sector = int(word) // SECTOR
-            worst[sector] = max(worst.get(sector, 0), int(n))
+        for word, n in counts.items():
+            if word < 0:
+                continue
+            sector = word // SECTOR
+            worst[sector] = max(worst.get(sector, 0), n)
         out[r] = sum(worst.values())
     return out
 

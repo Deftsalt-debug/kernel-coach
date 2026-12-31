@@ -40,8 +40,10 @@ With uv, a C++17 compiler, Make and Node 22 or later, run the following commands
 
 ```sh
 npm ci
-npx playwright install chromium
+npx playwright install --only-shell chromium
 make verify
 ```
+
+CI checks every PR update. On `codex/`, `pr/` and `dependabot/` branches, open a draft PR or use **Run workflow** in Actions for early feedback. Other branches still run on push.
 
 [Reproduction instructions](docs/REPRODUCE.md) cover optional Docker, CUDA and Mac checks and a [T4 notebook](docs/T4.md). `make all` replaces the local results. To try a small unsaved run, use `uv run --locked kcoach run histogram --backend lens --size 64`.
