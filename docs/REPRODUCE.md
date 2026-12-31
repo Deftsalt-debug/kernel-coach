@@ -12,6 +12,8 @@ make verify
 
 `make verify` runs the CPU shim, Python tests, lint, type checks, report freshness, installed wheel checks and the offline dashboard tests. Use `JOBS=2 make verify` on a smaller machine. CI also compiles CUDA for sm_75 and typechecks and compiles the Swift host. GPU timing runs are manual.
 
+The missing-barrier tests reuse compiled binaries in the local pytest cache. Every run executes each altered kernel until it produces a wrong answer or exhausts the test cases. The normal CPU runner always checks every size and lane order. To force a clean compile, run `uv run --locked pytest --cache-clear tests/python/test_cpp_runner.py`. Use `-p no:cacheprovider` to keep builds temporary.
+
 The installed wheel includes a read-only copy of the evidence and lessons. Use `kcoach compare all`, `kcoach validate` or `kcoach report` to find the verified dashboard. Small explicit-size Warp Lens runs are also available. Use a source checkout to save new results.
 
 ## Collect fresh evidence
