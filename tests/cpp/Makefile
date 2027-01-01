@@ -19,7 +19,6 @@ $(OUT)/runner.o: runner.cpp $(HEADERS)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(OUT)/%.o: ../../kernels/%.cu translate.py $(HEADERS)
-	@mkdir -p $(@D)
 	@$(PYTHON) translate.py $< $(OUT)/$*.cpp
 	$(CXX) $(CXXFLAGS) -I$(<D) -c $(OUT)/$*.cpp -o $@
 

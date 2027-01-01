@@ -825,9 +825,6 @@ details[open] summary::after {
 .key.modeled {
   border-top-style: dashed;
 }
-.key::before {
-  display: none;
-}
 .ceilings p {
   margin: 3px 0;
 }
@@ -838,7 +835,6 @@ details[open] summary::after {
   background: var(--surface);
 }
 .axis {
-  font-size: 12px;
   color: var(--muted);
 }
 .horizontal {
@@ -1174,13 +1170,6 @@ details[open] summary::after {
     padding-inline: 9px;
     grid-template-columns: 22px 1fr auto;
   }
-  .name,
-  .measure {
-    font-size: 14px;
-  }
-  .step .name {
-    font-size: 15px;
-  }
   .meta {
     font-size: 13px;
     column-gap: 9px;
@@ -1409,7 +1398,6 @@ body:has(dialog[open]) {
 #reader p {
   font-size: 16px;
   color: var(--ink);
-  line-height: 1.6;
   margin: 10px 0;
   overflow-wrap: anywhere;
 }
@@ -1420,7 +1408,6 @@ body:has(dialog[open]) {
   display: flex;
   padding: 10px 30px 10px 0;
   min-height: 48px;
-  align-items: center;
   font-weight: 650;
   font-size: 16px;
   line-height: 1.4;

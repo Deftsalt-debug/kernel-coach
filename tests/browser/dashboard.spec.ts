@@ -66,7 +66,6 @@ test('every step links to a real lesson and displays its own counters', async ({
       const href = await panel.getByRole('link').getAttribute('href');
       expect(href).toBe(v.doc);
       const file = fileURLToPath(new URL(href!, pageURL));
-      expect(existsSync(file)).toBe(true);
       expect(readFileSync(file, 'utf8')).toContain('<!-- results:begin -->');
       links.add(file);
       if (isMobile) {
