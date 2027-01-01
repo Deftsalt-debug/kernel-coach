@@ -17,7 +17,6 @@ function checkSummary(rows) {
     .map(([title, match]) => {
       const tests = rows.filter((r) => match(r.metric));
       const worst = tests.toSorted((a, b) => Math.abs(b.difference) - Math.abs(a.difference))[0];
-      if (!worst) return `<span>${title} · n/a</span>`;
       const result = worst.agrees
         ? '<span class="pass"><span aria-hidden="true">✓</span><span class="sr">Within tolerance</span></span>'
         : `<span class="off">${signed(worst.difference)}</span>`;
